@@ -7,6 +7,7 @@ import { CompanyLogo } from "@/components/CompanyLogo";
 import type { GiftRecord } from "./shared";
 import { useCommerce } from "./shared";
 import { formatQuantity } from "@/lib/metal-units";
+import { usePointerTilt } from "@/components/ui/usePointerTilt";
 
 type ShareableGift = Omit<GiftRecord, "code" | "direction"> & { code: string };
 
@@ -19,8 +20,10 @@ const palettes: Record<GiftRecord["theme"], { background: string; ink: string; a
   general: { background: "#f2eddf", ink: "#625537", accent: "#c9a227" },
 };
 
-export function GiftDeliveryCard({ gift, actions = true }: { gift: ShareableGift; actions?: boolean }) {
+/** `depth` turns on the 3D presentation (turn-in entrance, cursor tilt, sheen). Only the after-checkout view uses it. */
+export function GiftDeliveryCard({ gift, actions = true, depth = false }: { gift: ShareableGift; actions?: boolean; depth?: boolean }) {
   const { copy, lang } = useCommerce();
+  const tiltRef = usePointerTilt<HTMLElement>({ max: 5, enabled: depth });
   const [origin, setOrigin] = useState("");
   const [qr, setQr] = useState("");
   const [copied, setCopied] = useState(false);
@@ -181,10 +184,13 @@ export function GiftDeliveryCard({ gift, actions = true }: { gift: ShareableGift
   }
 
   return <section className="text-start" aria-label={copy.success.giftTitle}>
-    <article className="relative overflow-hidden rounded-2xl p-5 sm:p-7" style={{ backgroundColor: theme.background, color: theme.ink }}>
-      <span aria-hidden="true" className="pointer-events-none absolute -end-12 -top-16 h-52 w-52 rounded-full border opacity-40" style={{ borderColor: theme.accent }}/>
+    <article ref={tiltRef} className={`relative rounded-2xl p-5 sm:p-7 ${depth ? "tilt-surface gift-card-3d gift-turn-in" : ""}`} style={{ backgroundColor: theme.background, color: theme.ink }}>
+      <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] [clip-path:inset(0_round_1rem)]">
+        <span className="absolute -end-12 -top-16 h-52 w-52 rounded-full border opacity-40" style={{ borderColor: theme.accent }}/>
+      </span>
+      {depth && <span aria-hidden="true" className="tilt-sheen"/>}
       <p className="relative text-[10px] font-bold uppercase tracking-[.2em] opacity-70">{copy.brandMark}</p>
-      <div className="relative mt-4 grid items-start gap-5 sm:grid-cols-[minmax(0,1fr)_112px]">
+      <div className={`relative mt-4 grid items-start gap-5 sm:grid-cols-[minmax(0,1fr)_112px] ${depth ? "tilt-layer" : ""}`}>
         <div className="min-w-0">
           <ul className="divide-y divide-current/15">
             {items.map(item => {
@@ -213,7 +219,7 @@ export function GiftDeliveryCard({ gift, actions = true }: { gift: ShareableGift
             </p>
           </div>
         </div>
-        <div className="flex w-full items-center gap-3 rounded-xl bg-white p-2.5 text-[#183b38] sm:flex-col">
+        <div className={`flex w-full items-center gap-3 rounded-xl bg-white p-2.5 text-[#183b38] sm:flex-col ${depth ? "tilt-pop gift-qr-3d" : ""}`}>
           {qr ? <img src={qr} alt={copy.gifts.qr} className="aspect-square w-20 sm:w-full" /> : <div className="aspect-square w-20 animate-pulse rounded-lg bg-[var(--soft)] sm:w-full" aria-label={copy.success.verifying}/>}
           <span className="text-xs leading-5 sm:text-center sm:text-[10px]">{copy.gifts.qr}</span>
         </div>

@@ -64,7 +64,7 @@ export function SuccessClient({ tapId, orderId }: { tapId: string; orderId: stri
           <Link href={result.kind === "topup" ? "/wallet" : "/gifts"} className="gold-button">{result.kind === "topup" ? copy.success.showWallet : copy.success.showGift}<ArrowRight size={16}/></Link>
           {result.kind === "gift" && <Link href="/gifts" className="outline-button">{copy.success.viewCard}</Link>}
         </div> : <button type="button" onClick={() => setAttempt(value => value + 1)} className="gold-button mt-8"><RefreshCw size={15}/>{copy.success.retry}</button>}
-        {result?.kind === "gift" && result.gift && <GiftDeliveryCard gift={result.gift}/>}
+        {result?.kind === "gift" && result.gift && <div className="mt-10"><GiftDeliveryCard gift={result.gift} depth/></div>}
       </div>
     </section>
   </main>;

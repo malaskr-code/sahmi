@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { Gift } from "lucide-react";
 import type { Product } from "@/lib/product-types";
+import { companyLogoFor } from "@/lib/company-logos";
 
 type ScrollMorphHeroProps = {
   lang: "en" | "ar";
@@ -16,8 +18,10 @@ type GiftOccasion = {
   ar: string;
 };
 
+type HeroCompany = Pick<Product, "id" | "ticker" | "name" | "nameAr" | "image">;
+
 type StackCard = {
-  product: Product;
+  product: HeroCompany;
   shares: number;
   occasion: GiftOccasion;
   sequence: number;
@@ -41,13 +45,42 @@ const STACK_POSITIONS = [
   { x: 0, y: 33, scale: 0.9, rotate: -3.5, opacity: 0.44 },
 ];
 
-function shuffleCompanies(companies: Product[]) {
+// Static first frame: the hero renders on the server with these and swaps in the live
+// list from /api/products once it arrives, so the cards never wait on the database.
+const HERO_COMPANIES: HeroCompany[] = [
+  ["kfh", "KFH", "Kuwait Finance House", "بيت التمويل الكويتي"],
+  ["nbk", "NBK", "National Bank of Kuwait", "بنك الكويت الوطني"],
+  ["zain", "ZAIN", "Zain", "زين"],
+  ["boubyan", "BOUBYAN", "Boubyan Bank", "بنك بوبيان"],
+  ["agility", "MKHZN", "Agility", "أجيليتي"],
+  ["gulf-bank", "GBK", "Gulf Bank", "بنك الخليج"],
+  ["mabanee", "MABANEE", "Mabanee", "مباني"],
+  ["humansoft", "HUMANSOFT", "Humansoft", "هيومن سوفت"],
+  ["boursa-kuwait", "BOURSA", "Boursa Kuwait", "بورصة الكويت"],
+  ["cbk", "CBK", "Commercial Bank of Kuwait", "البنك التجاري الكويتي"],
+  ["warba", "WARBABANK", "Warba Bank", "بنك وربة"],
+  ["ooredoo", "OOREDOO", "Ooredoo Kuwait", "أوريدو الكويت"],
+].map(([id, ticker, name, nameAr]) => ({ id, ticker, name, nameAr, image: companyLogoFor(ticker) }));
+
+function shuffleCompanies(companies: HeroCompany[]) {
   const shuffled = [...companies];
   for (let index = shuffled.length - 1; index > 0; index -= 1) {
     const swapIndex = Math.floor(Math.random() * (index + 1));
     [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
   }
   return shuffled;
+}
+
+// Keeps the cards already on screen (the first `visible` from `index`) in front, so
+// swapping in the live list causes no visible jump; the rest are shuffled behind them.
+function mergeLiveCompanies(current: HeroCompany[], index: number, live: HeroCompany[], visible: number) {
+  const liveById = new Map(live.map(company => [company.id, company]));
+  const front: HeroCompany[] = [];
+  for (let offset = 0; offset < Math.min(visible, current.length); offset += 1) {
+    const match = liveById.get(current[(index + offset) % current.length].id);
+    if (match && !front.includes(match)) front.push(match);
+  }
+  return [...front, ...shuffleCompanies(live.filter(company => !front.includes(company)))];
 }
 
 function GiftCardFace({
@@ -79,9 +112,14 @@ function GiftCardFace({
       </div>
       <div className="flex min-h-0 flex-1 items-center gap-3 py-2">
         {card.product.image ? (
-          <img
+          <Image
             src={card.product.image}
             alt=""
+            width={44}
+            height={44}
+            sizes="44px"
+            loading="eager"
+            unoptimized={!card.product.image.startsWith("/") || card.product.image.endsWith(".svg")}
             className="h-11 w-11 shrink-0 rounded-lg object-contain"
             draggable={false}
           />
@@ -122,9 +160,8 @@ export default function ScrollMorphHero({ lang, dark }: ScrollMorphHeroProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const rotationRemaining = useRef<number | null>(null);
   const transitionRemaining = useRef<number | null>(null);
-  const [companies, setCompanies] = useState<Product[]>([]);
-  const [loadState, setLoadState] = useState<"loading" | "loaded" | "error">("loading");
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [deck, setDeck] = useState({ companies: HERO_COMPANIES, index: 0 });
+  const { companies, index: currentIndex } = deck;
   const [rotationCount, setRotationCount] = useState(0);
   const [stage, setStage] = useState<"idle" | "transition" | "fade-in">("idle");
   const [isHovered, setIsHovered] = useState(false);
@@ -136,11 +173,13 @@ export default function ScrollMorphHero({ lang, dark }: ScrollMorphHeroProps) {
       .then(async response => {
         if (!response.ok) throw new Error("Products request failed");
         const rows = await response.json() as Product[];
-        setCompanies(shuffleCompanies(rows.filter(product => product.type === "share" && product.id && product.ticker)));
-        setLoadState("loaded");
+        const live = rows.filter(product => product.type === "share" && product.id && product.ticker);
+        if (!live.length) return;
+        // 4 = the most cards on screen at once (during a transition).
+        setDeck(current => ({ companies: mergeLiveCompanies(current.companies, current.index, live, 4), index: 0 }));
       })
       .catch(() => {
-        if (!controller.signal.aborted) setLoadState("error");
+        // Keep the static companies if the live list can't be loaded.
       });
     return () => controller.abort();
   }, []);
@@ -156,7 +195,7 @@ export default function ScrollMorphHero({ lang, dark }: ScrollMorphHeroProps) {
   }, []);
 
   useEffect(() => {
-    if (loadState !== "loaded" || !companies.length || !isVisible || isHovered || stage !== "idle") return;
+    if (!isVisible || isHovered || stage !== "idle") return;
 
     const duration = rotationRemaining.current ?? ROTATION_INTERVAL;
     const startedAt = performance.now();
@@ -173,7 +212,7 @@ export default function ScrollMorphHero({ lang, dark }: ScrollMorphHeroProps) {
         rotationRemaining.current = Math.max(0, duration - (performance.now() - startedAt));
       }
     };
-  }, [companies.length, isHovered, isVisible, loadState, stage]);
+  }, [isHovered, isVisible, stage]);
 
   useEffect(() => {
     if (stage === "idle" || !isVisible) return;
@@ -186,7 +225,7 @@ export default function ScrollMorphHero({ lang, dark }: ScrollMorphHeroProps) {
       transitionRemaining.current = null;
 
       if (stage === "transition") {
-        setCurrentIndex(index => (index + 1) % companies.length);
+        setDeck(current => ({ ...current, index: (current.index + 1) % current.companies.length }));
         setRotationCount(count => count + 1);
         setStage(reduceMotion ? "fade-in" : "idle");
       } else {
@@ -200,10 +239,9 @@ export default function ScrollMorphHero({ lang, dark }: ScrollMorphHeroProps) {
         transitionRemaining.current = Math.max(0, duration - (performance.now() - startedAt));
       }
     };
-  }, [companies.length, isVisible, reduceMotion, stage]);
+  }, [isVisible, reduceMotion, stage]);
 
   const stackCards = useMemo<StackCard[]>(() => {
-    if (!companies.length) return [];
     const cardCount = stage === "transition" && !reduceMotion ? 4 : 3;
     return Array.from({ length: cardCount }, (_, offset) => {
       const sequence = rotationCount + offset;
@@ -217,7 +255,6 @@ export default function ScrollMorphHero({ lang, dark }: ScrollMorphHeroProps) {
   }, [companies, currentIndex, reduceMotion, rotationCount, stage]);
 
   const slideDistance = isArabic ? 150 : -150;
-  const keepSpace = loadState === "loading" || loadState === "loaded";
 
   return (
     <div
@@ -227,58 +264,56 @@ export default function ScrollMorphHero({ lang, dark }: ScrollMorphHeroProps) {
       role="group"
       aria-label={isArabic ? "بطاقات هدايا سهمي" : "Sahmi gift cards"}
     >
-      {keepSpace && (
-        <div
-          className="relative aspect-[30/19] w-full max-w-[360px] overflow-visible"
-          onMouseEnter={() => setIsHovered(true)}
-          onMouseLeave={() => setIsHovered(false)}
-        >
-          {stackCards.map((card, slot) => {
-            const isFront = slot === 0;
-            const basePosition = STACK_POSITIONS[Math.min(slot, 2)];
-            const target = reduceMotion
-              ? { ...basePosition, opacity: stage === "transition" ? 0 : basePosition.opacity }
-              : stage === "transition" && slot === 0
-                ? { ...basePosition, x: slideDistance, y: -5, rotate: isArabic ? 7 : -7, scale: 0.96, opacity: 0 }
-                : stage === "transition"
-                  ? STACK_POSITIONS[slot - 1] ?? basePosition
-                  : basePosition;
-            const transition = reduceMotion
-              ? { duration: REDUCED_TRANSITION / 1000, ease: "easeInOut" as const }
-              : { duration: FULL_TRANSITION / 1000, ease: [0.22, 0.7, 0.2, 1] as [number, number, number, number] };
-            const frontName = (isArabic ? card.product.nameAr : card.product.name) || card.product.ticker;
-            const face = <GiftCardFace card={card} lang={lang} dark={dark} />;
+      <div
+        className="relative aspect-[30/19] w-full max-w-[360px] overflow-visible"
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+      >
+        {stackCards.map((card, slot) => {
+          const isFront = slot === 0;
+          const basePosition = STACK_POSITIONS[Math.min(slot, 2)];
+          const target = reduceMotion
+            ? { ...basePosition, opacity: stage === "transition" ? 0 : basePosition.opacity }
+            : stage === "transition" && slot === 0
+              ? { ...basePosition, x: slideDistance, y: -5, rotate: isArabic ? 7 : -7, scale: 0.96, opacity: 0 }
+              : stage === "transition"
+                ? STACK_POSITIONS[slot - 1] ?? basePosition
+                : basePosition;
+          const transition = reduceMotion
+            ? { duration: REDUCED_TRANSITION / 1000, ease: "easeInOut" as const }
+            : { duration: FULL_TRANSITION / 1000, ease: [0.22, 0.7, 0.2, 1] as [number, number, number, number] };
+          const frontName = (isArabic ? card.product.nameAr : card.product.name) || card.product.ticker;
+          const face = <GiftCardFace card={card} lang={lang} dark={dark} />;
 
-            return (
-              <motion.div
-                key={card.sequence}
-                className="absolute inset-0 [perspective:1200px]"
-                initial={slot === 3 && stage === "transition" && !reduceMotion
-                  ? { x: 0, y: 48, scale: 0.82, rotate: 0, opacity: 0 }
-                  : false}
-                animate={target}
-                transition={transition}
-                style={{ zIndex: 4 - slot, pointerEvents: isFront && stage === "idle" ? "auto" : "none" }}
-              >
-                {isFront ? (
-                  <Link
-                    href={`/products/${encodeURIComponent(card.product.id)}`}
-                    className="block h-full w-full rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227] focus-visible:ring-offset-2"
-                    aria-label={`${card.shares} ${isArabic ? "أسهم في" : "shares of"} ${frontName} · ${isArabic ? card.occasion.ar : card.occasion.en}`}
-                    tabIndex={stage === "idle" ? 0 : -1}
-                  >
-                    {face}
-                  </Link>
-                ) : (
-                  <div aria-hidden="true" className="h-full w-full">
-                    {face}
-                  </div>
-                )}
-              </motion.div>
-            );
-          })}
-        </div>
-      )}
+          return (
+            <motion.div
+              key={card.sequence}
+              className="absolute inset-0 [perspective:1200px]"
+              initial={slot === 3 && stage === "transition" && !reduceMotion
+                ? { x: 0, y: 48, scale: 0.82, rotate: 0, opacity: 0 }
+                : false}
+              animate={target}
+              transition={transition}
+              style={{ zIndex: 4 - slot, pointerEvents: isFront && stage === "idle" ? "auto" : "none" }}
+            >
+              {isFront ? (
+                <Link
+                  href={`/products/${encodeURIComponent(card.product.id)}`}
+                  className="block h-full w-full rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227] focus-visible:ring-offset-2"
+                  aria-label={`${card.shares} ${isArabic ? "أسهم في" : "shares of"} ${frontName} · ${isArabic ? card.occasion.ar : card.occasion.en}`}
+                  tabIndex={stage === "idle" ? 0 : -1}
+                >
+                  {face}
+                </Link>
+              ) : (
+                <div aria-hidden="true" className="h-full w-full">
+                  {face}
+                </div>
+              )}
+            </motion.div>
+          );
+        })}
+      </div>
     </div>
   );
 }
