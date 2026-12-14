@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Mail, Phone } from "lucide-react";
 import { useStore } from "@/lib/store";
@@ -160,6 +161,21 @@ export function Footer() {
         <div className="mt-8 border-t border-[var(--line)] pt-5 text-xs text-[var(--muted)]">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <span>{t.footer.copyright}</span>
+            <nav aria-label={t.legal.nav} className="legal-footer-links">
+              <ul className="flex flex-wrap items-center">
+                {(["terms", "privacy", "refunds"] as const).map((id, i) => (
+                  <li key={id} className="flex items-center">
+                    {i > 0 && <span aria-hidden="true" className="px-1.5 opacity-60">·</span>}
+                    <Link
+                      href={`/${id}`}
+                      className="inline-flex min-h-8 items-center underline-offset-4 transition-colors hover:text-[var(--gold-dark)] hover:underline focus-visible:text-[var(--gold-dark)] focus-visible:underline"
+                    >
+                      {t.legal[id]}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
             <ExchangeRateAttribution />
           </div>
         </div>

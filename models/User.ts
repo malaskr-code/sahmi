@@ -10,6 +10,8 @@ const userSchema = new Schema({
   adminGrantedAt: { type: Date, default: null },
   disabled: { type: Boolean, default: false },
   walletRevision: { type: Number, default: 0, select: false },
+  // Opt-out for occasion gift reminders (Eid, Ramadan, National Day, graduation).
+  occasionReminders: { type: Boolean, default: true },
   createdAt: { type: Date, default: Date.now },
 });
 

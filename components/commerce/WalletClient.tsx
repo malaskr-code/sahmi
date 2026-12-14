@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowDownLeft, ArrowUpRight, Bell, CircleDollarSign, WalletCards } from "lucide-react";
 import { useStore } from "@/lib/store";
+import { renderNotification } from "@/lib/notification-copy";
 import { useCommerce, PageIntro, LoadingPanel, ErrorPanel, responseError } from "./shared";
 
 type WalletData = {
@@ -104,7 +105,7 @@ export default function WalletClient() {
               </div>)}
             </div>}
         </section>
-        <section><h2 className="font-display text-2xl font-semibold">{copy.wallet.recentNotifications}</h2><div className="mt-5 space-y-3">{data.notifications.length ? data.notifications.slice(0, 6).map(note => <article key={note.id} className="rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-4"><div className="flex items-start justify-between gap-3"><p className="text-sm leading-6">{note.text === "wallet_topup_succeeded" ? copy.wallet.topupSucceeded : note.text}</p><span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold ${note.read ? "bg-[var(--soft)] text-[var(--muted)]" : "bg-[var(--gold)]/20 text-[var(--gold-dark)]"}`}>{note.read ? copy.wallet.read : copy.wallet.unread}</span></div><time className="mt-2 block text-[10px] text-[var(--muted)]" dateTime={note.createdAt}>{new Date(note.createdAt).toLocaleDateString(lang === "ar" ? "ar-KW" : "en-KW")}</time></article>) : <p className="rounded-2xl border border-dashed border-[var(--line)] p-5 text-sm leading-6 text-[var(--muted)]">{copy.wallet.noNotifications}</p>}</div></section>
+        <section><h2 className="font-display text-2xl font-semibold">{copy.wallet.recentNotifications}</h2><div className="mt-5 space-y-3">{data.notifications.length ? data.notifications.slice(0, 6).map(note => <article key={note.id} className="rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-4"><div className="flex items-start justify-between gap-3"><p className="text-sm leading-6">{note.text === "wallet_topup_succeeded" ? copy.wallet.topupSucceeded : renderNotification(note.text, lang)}</p><span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold ${note.read ? "bg-[var(--soft)] text-[var(--muted)]" : "bg-[var(--gold)]/20 text-[var(--gold-dark)]"}`}>{note.read ? copy.wallet.read : copy.wallet.unread}</span></div><time className="mt-2 block text-[10px] text-[var(--muted)]" dateTime={note.createdAt}>{new Date(note.createdAt).toLocaleDateString(lang === "ar" ? "ar-KW" : "en-KW")}</time></article>) : <p className="rounded-2xl border border-dashed border-[var(--line)] p-5 text-sm leading-6 text-[var(--muted)]">{copy.wallet.noNotifications}</p>}</div></section>
       </div>
     </>}
   </main>;

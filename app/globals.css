@@ -84,3 +84,18 @@ body.dark,html[data-theme="dark"] body{--card-edge:#0a1422;--card-edge-line:#2b3
 .card-3d{margin-bottom:4px}
 .card-3d[data-tilt-active]{--tilt-lift:-6px;box-shadow:var(--shadow)}
 @media(prefers-reduced-motion:reduce){.card-3d::before,.card-3d::after{transition:none}}
+
+/* Legal pages (/terms, /privacy, /refunds): long-form reading rhythm */
+.legal-body{font-size:16px;line-height:1.75;color:color-mix(in srgb,var(--ink) 88%,var(--muted))}
+.legal-lead{line-height:1.7}
+body[dir="rtl"] .legal-body{line-height:1.95}
+body[dir="rtl"] .legal-lead{line-height:1.9}
+/* `a{color:inherit}` above is unlayered and beats Tailwind color utilities on links, so link colors live here */
+.legal-toc a{color:var(--muted);transition:color .15s ease}
+.legal-toc a:hover,.legal-toc a:focus-visible{color:var(--ink)}
+.legal-related a{color:var(--gold-dark)}
+.legal-footer-links a{transition:color .15s ease}
+.legal-footer-links a:hover,.legal-footer-links a:focus-visible{color:var(--gold-dark)}
+/* Light-mode muted and gold text tuned to reach 4.5:1 on cream for long reading; dark keeps the site tokens */
+.legal-page{--muted:#6b6860;--gold-dark:#806417}
+body.dark .legal-page,html[data-theme="dark"] body .legal-page{--muted:#b7bdc4;--gold-dark:#e4c957}

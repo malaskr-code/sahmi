@@ -181,11 +181,11 @@ function AccountMenu() {
         aria-haspopup="menu"
         aria-label={`${copy.account}: ${user.name}`}
         onClick={() => { setOpen(value => !value); setFeedback(false); }}
-        className="outline-button !min-w-0 !px-2.5 !py-2 sm:!px-3"
+        className="outline-button !min-w-0 !p-2 sm:!px-3"
       >
         <UserRound size={16} aria-hidden="true" />
-        <span className="max-w-[62px] truncate text-sm font-semibold sm:max-w-[112px]">{user.name}</span>
-        <ChevronDown size={14} aria-hidden="true" className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
+        <span className="hidden max-w-[112px] truncate text-sm font-semibold sm:inline">{user.name}</span>
+        <ChevronDown size={14} aria-hidden="true" className={`hidden shrink-0 transition-transform sm:block ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
         <div className="absolute end-0 top-[calc(100%+10px)] z-50 w-56 max-w-[calc(100vw-36px)] overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--paper)] p-2 shadow-[var(--shadow)]" role="menu" aria-label={copy.account}>
@@ -217,7 +217,7 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-30 border-b border-[var(--line)] bg-[var(--cream)]/95 backdrop-blur">
       <div className="page-shell">
-        <div className="flex min-h-[72px] items-center justify-between gap-3">
+        <div className="flex min-h-[72px] items-center justify-between gap-2 sm:gap-3">
           <div className="flex min-w-0 shrink-0 items-center gap-5">
             <Link href="/" aria-label={`${t.nav.home} — Sahmi`} className="shrink-0 leading-none">
               <span className="font-display text-[26px] font-bold tracking-tight text-[var(--gold-dark)]">Sahmi</span>
@@ -230,10 +230,10 @@ export function Navbar() {
               </Suspense>
             </nav>
           </div>
-          <div className="flex min-w-0 items-center gap-2">
-            <button onClick={() => setLang(lang === "en" ? "ar" : "en")} aria-label={t.nav.language} className="outline-button !px-3 !py-2 text-xs">{t.nav.language}</button>
-            <button onClick={toggleTheme} aria-label={dark ? t.nav.light : t.nav.dark} className="outline-button !p-2.5">{dark ? <Sun size={16} /> : <Moon size={16} />}</button>
-            <Link href="/cart" aria-label={t.nav.cart} className="relative shrink-0 rounded-full border border-[var(--line)] p-2.5 transition hover:border-[var(--gold)]">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+            <button onClick={() => setLang(lang === "en" ? "ar" : "en")} aria-label={t.nav.language} className="outline-button !px-2.5 !py-2 text-xs sm:!px-3">{t.nav.language}</button>
+            <button onClick={toggleTheme} aria-label={dark ? t.nav.light : t.nav.dark} className="outline-button !p-2 sm:!p-2.5">{dark ? <Sun size={16} /> : <Moon size={16} />}</button>
+            <Link href="/cart" aria-label={t.nav.cart} className="relative shrink-0 rounded-full border border-[var(--line)] p-2 transition sm:p-2.5 hover:border-[var(--gold)]">
               <ShoppingBag size={17} />
               {!!gift?.items.length && <span className="absolute -right-1 -top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[var(--gold)] px-1 text-[10px] font-bold text-[#241f13]">{gift.items.length}</span>}
             </Link>
