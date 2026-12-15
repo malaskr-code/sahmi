@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Check, Minus, Plus } from "lucide-react";
@@ -28,6 +28,8 @@ export default function ProductDetailPage() {
   const [theme, setTheme] = useState<CardThemeId>("general");
   const [added, setAdded] = useState(false);
   const [addError, setAddError] = useState("");
+  const inlineActionsRef = useRef<HTMLDivElement>(null);
+  const [inlineActionsVisible, setInlineActionsVisible] = useState(false);
   const isMetal = product?.type === "metal";
   const unitLabel = isMetal ? (lang === "ar" ? "غرامات" : "Grams") : t.product.shares;
   const step = isMetal ? 0.001 : 1;
@@ -48,6 +50,14 @@ export default function ProductDetailPage() {
       setSharesPicked(false);
     }
   }, [gift, product?.id]);
+
+  useEffect(() => {
+    const element = inlineActionsRef.current;
+    if (!element) return;
+    const observer = new IntersectionObserver(([entry]) => setInlineActionsVisible(entry.isIntersecting), { rootMargin: "-130px 0px 0px 0px" }); // ignore the area under the sticky phone header
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [product?.id]);
 
   const count =
     mode === "shares"
@@ -172,6 +182,7 @@ export default function ProductDetailPage() {
               <div className="mt-2 flex items-center rounded-lg border border-[var(--line)] px-3">
                 <button
                   aria-label={t.common.decrease}
+                  className="-mx-3 flex h-11 w-11 shrink-0 items-center justify-center"
                   onClick={() => {
                     setCustom("");
                      if (isMetal) {
@@ -186,6 +197,7 @@ export default function ProductDetailPage() {
                 <input
                   id="custom-shares"
                   type="number"
+                  inputMode={isMetal ? "decimal" : "numeric"}
                   min={step}
                   step={step}
                   value={custom || shares}
@@ -198,6 +210,7 @@ export default function ProductDetailPage() {
                 />
                 <button
                   aria-label={t.common.increase}
+                  className="-mx-3 flex h-11 w-11 shrink-0 items-center justify-center"
                   onClick={() => {
                     setCustom("");
                      if (isMetal) {
@@ -274,7 +287,7 @@ export default function ProductDetailPage() {
           <p className="mt-3 text-xs leading-5 text-[var(--muted)]">{t.product.feeNote}</p>
           {addError && <p className="mt-4 text-sm text-[var(--red)]" role="alert">{addError}</p>}
           {added && <p className="mt-4 text-sm text-[var(--green)]" role="status">{t.product.added}</p>}
-          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          <div ref={inlineActionsRef} className="mt-5 grid gap-3 sm:grid-cols-2">
             <button
               type="button"
               disabled={count <= 0 || !hasPickedAmount}
@@ -293,6 +306,27 @@ export default function ProductDetailPage() {
             </button>
           </div>
         </aside>
+      </div>
+      <style>{"@media (max-width: 767px) { body { padding-bottom: calc(80px + env(safe-area-inset-bottom)); } }"}</style>
+      <div
+        aria-hidden={inlineActionsVisible}
+        inert={inlineActionsVisible}
+        className={`fixed inset-x-0 bottom-0 z-40 border-t border-[var(--line)] bg-[var(--paper)] pt-3 pb-[max(12px,env(safe-area-inset-bottom))] pl-[max(18px,env(safe-area-inset-left))] pr-[max(18px,env(safe-area-inset-right))] transition-transform duration-200 md:hidden ${inlineActionsVisible ? "translate-y-full" : "shadow-[0_-8px_24px_rgba(0,0,0,0.08)]"}`}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold text-[var(--muted)]">{t.product.total}</p>
+            <p className="truncate text-lg font-bold">{currency(total)}</p>
+          </div>
+          <button
+            type="button"
+            disabled={count <= 0 || !hasPickedAmount}
+            onClick={buyNow}
+            className="gold-button shrink-0 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {t.product.buyNow}
+          </button>
+        </div>
       </div>
     </div>
   );

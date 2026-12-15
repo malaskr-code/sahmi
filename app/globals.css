@@ -99,3 +99,14 @@ body[dir="rtl"] .legal-lead{line-height:1.9}
 /* Light-mode muted and gold text tuned to reach 4.5:1 on cream for long reading; dark keeps the site tokens */
 .legal-page{--muted:#6b6860;--gold-dark:#806417}
 body.dark .legal-page,html[data-theme="dark"] body .legal-page{--muted:#b7bdc4;--gold-dark:#e4c957}
+
+/* Phone nav row under the header (components/Navbar.tsx): Home and Store as two separate pills, matching .outline-button and the store filter pill.
+   Font size and color live here because the unlayered `button{font:inherit}` and `a{color:inherit}` beat Tailwind utilities */
+.mobile-nav{padding-bottom:12px}
+.mobile-nav-pill{position:relative;display:flex;width:100%;min-height:44px;align-items:center;justify-content:center;gap:6px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);font-size:15px;font-weight:600;line-height:1.2;cursor:pointer;transition:background-color .2s,border-color .2s,transform .12s}
+.mobile-nav-pill[data-active]{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 16%,var(--paper))}
+.mobile-nav-pill[aria-expanded="true"]{border-color:var(--gold)}
+.mobile-nav-pill:active{transform:scale(.98)}
+.mobile-nav-pill:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media(hover:hover){.mobile-nav-pill:hover{border-color:var(--gold);background:var(--soft)}.mobile-nav-pill[data-active]:hover{background:color-mix(in srgb,var(--gold) 22%,var(--paper))}}
+@media(prefers-reduced-motion:reduce){.mobile-nav-pill{transition:none}.mobile-nav-pill:active{transform:none}}

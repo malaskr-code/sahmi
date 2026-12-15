@@ -43,6 +43,8 @@ export default function CheckoutClient({ buyNow }: { buyNow: BuyNow | null }) {
   const [priceFresh, setPriceFresh] = useState(false);
   const [pending, setPending] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const inlineSubmitRef = useRef<HTMLButtonElement>(null);
+  const [inlineSubmitVisible, setInlineSubmitVisible] = useState(false);
 
   const refreshWalletBalance = useCallback(async () => {
     try {
@@ -162,6 +164,15 @@ export default function CheckoutClient({ buyNow }: { buyNow: BuyNow | null }) {
     if (payment !== initialPayment) setPayment(initialPayment);
   }, [payment, quote?.total, walletAvailable]);
 
+  const hasLines = lines.length > 0;
+  useEffect(() => {
+    const element = inlineSubmitRef.current;
+    if (!element) return;
+    const observer = new IntersectionObserver(([entry]) => setInlineSubmitVisible(entry.isIntersecting), { rootMargin: "-130px 0px 0px 0px" }); // ignore the area under the sticky phone header
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [hasLines, productLoading]);
+
   function updateShares(productId: string, shares: number) {
     setQuote(null); setQuoteToken(""); setSubmitError("");
     if (buyNow) {
@@ -225,12 +236,14 @@ export default function CheckoutClient({ buyNow }: { buyNow: BuyNow | null }) {
   if (!lines.length) return <main className="page-shell min-h-[60vh] py-12 md:py-20"><div className="card mx-auto max-w-2xl p-8 text-center md:p-14"><span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--soft)] text-[var(--gold-dark)]"><WalletCards size={24}/></span><h1 className="font-display mt-5 text-3xl font-semibold">{copy.checkout.noGift}</h1><p className="mt-3 text-sm text-[var(--muted)]">{copy.checkout.noGift}</p><Link href="/products" className="gold-button mt-7">{copy.checkout.browse}<ArrowRight size={16}/></Link></div></main>;
   if (productLoading && !products.length) return <main className="page-shell py-12"><LoadingPanel text={copy.checkout.refreshing}/></main>;
 
+  const submitDisabled = pending || quoting || refreshingPrice || !quoteToken;
+  const submitLabel = pending ? copy.checkout.paying : payment === "demo" ? copy.checkout.generateGiftCode : quote && quote.card === 0 ? copy.checkout.walletPay : copy.checkout.pay;
   const backHref = buyNow ? `/products/${encodeURIComponent(buyNow.productId)}` : "/cart";
   return <main className="page-shell checkout-page min-h-[65vh]">
     <div className="mb-5"><Link href={backHref} className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--muted)] hover:text-[var(--gold-dark)]"><ArrowLeft size={15}/>{buyNow ? copy.checkout.backToProduct : copy.checkout.backToCart}</Link></div>
     <PageIntro eyebrow={copy.checkout.eyebrow} title={copy.checkout.title} subtitle={copy.checkout.subtitle}/>
      <MarketStatus products={products}/>
-    <form onSubmit={submitGift} className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_390px]">
+    <form id="checkout-form" onSubmit={submitGift} className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_390px]">
       <div className="space-y-5">
         <section className="card p-5 sm:p-7">
           <h2 className="font-display mb-5 text-2xl font-semibold">{copy.checkout.detailsTitle}</h2>
@@ -247,10 +260,10 @@ export default function CheckoutClient({ buyNow }: { buyNow: BuyNow | null }) {
                     <CompanyLogo src={product?.image ?? ""} name={name} logoBg={product?.logoBg ?? "#ffffff"} className="h-14 w-14 shrink-0 rounded-xl"/>
                     <div className="min-w-0"><p dir="ltr" className="text-[10px] font-bold uppercase tracking-[.16em] text-[var(--gold-dark)]">{product?.ticker ?? line.productId}</p><h3 className="font-display mt-1 truncate text-xl font-semibold">{name}</h3></div>
                   </div>
-                  <div className="flex items-center gap-3 rounded-full border border-[var(--line)] px-2 py-1">
-                    <button type="button" aria-label={t.common.decrease} disabled={line.shares <= (product?.type === "metal" ? 0.001 : 1)} onClick={() => changeLineQuantity(line, product?.type === "metal" ? -0.001 : -1)} className="rounded-full p-2 transition hover:bg-[var(--soft)] disabled:opacity-40"><Minus size={14}/></button>
+                  <div className="flex items-center gap-1 rounded-full border border-[var(--line)] px-1 md:gap-3 md:px-2 md:py-1">
+                    <button type="button" aria-label={t.common.decrease} disabled={line.shares <= (product?.type === "metal" ? 0.001 : 1)} onClick={() => changeLineQuantity(line, product?.type === "metal" ? -0.001 : -1)} className="flex h-11 w-11 items-center justify-center rounded-full transition hover:bg-[var(--soft)] disabled:opacity-40 md:h-[30px] md:w-[30px]"><Minus size={14}/></button>
                     <span className="min-w-5 text-center text-sm font-semibold">{formattedQuantity}</span>
-                    <button type="button" aria-label={t.common.increase} onClick={() => changeLineQuantity(line, product?.type === "metal" ? 0.001 : 1)} className="rounded-full p-2 transition hover:bg-[var(--soft)]"><Plus size={14}/></button>
+                    <button type="button" aria-label={t.common.increase} onClick={() => changeLineQuantity(line, product?.type === "metal" ? 0.001 : 1)} className="flex h-11 w-11 items-center justify-center rounded-full transition hover:bg-[var(--soft)] md:h-[30px] md:w-[30px]"><Plus size={14}/></button>
                   </div>
                 </div>
                 <div className="mt-4 flex justify-between gap-4 border-t border-[var(--line)] pt-3 text-sm">
@@ -261,12 +274,12 @@ export default function CheckoutClient({ buyNow }: { buyNow: BuyNow | null }) {
             })}
           </div>
           <div className="mt-5 grid gap-5 sm:grid-cols-[132px_1fr]">
-            <CardThemePreview theme={theme} className="w-full"/>
-            <div className="flex flex-col justify-center"><p className="text-xs text-[var(--muted)]">{copy.checkout.theme}</p><p className="mt-1 font-semibold">{themeNames[theme]}</p><div className="mt-3 flex flex-wrap gap-2">{CARD_THEME_IDS.map(item => <button type="button" key={item} aria-label={themeNames[item]} aria-pressed={theme === item} onClick={() => updateTheme(item)} className={`rounded-full border px-3 py-1.5 text-xs transition focus-visible:outline-2 focus-visible:outline-[var(--gold)] ${theme === item ? "border-[var(--gold-dark)] bg-[var(--soft)] text-[var(--gold-dark)]" : "border-[var(--line)] text-[var(--muted)] hover:border-[var(--gold)]"}`}>{themeNames[item]}</button>)}</div></div>
+            <CardThemePreview theme={theme} className="w-full max-sm:aspect-[2.6/1]"/>
+            <div className="flex flex-col justify-center"><p className="text-xs text-[var(--muted)]">{copy.checkout.theme}</p><p className="mt-1 font-semibold">{themeNames[theme]}</p><div className="mt-3 flex flex-wrap gap-2">{CARD_THEME_IDS.map(item => <button type="button" key={item} aria-label={themeNames[item]} aria-pressed={theme === item} onClick={() => updateTheme(item)} className={`min-h-11 rounded-full border px-3 py-1.5 text-xs transition md:min-h-0 focus-visible:outline-2 focus-visible:outline-[var(--gold)] ${theme === item ? "border-[var(--gold-dark)] bg-[var(--soft)] text-[var(--gold-dark)]" : "border-[var(--line)] text-[var(--muted)] hover:border-[var(--gold)]"}`}>{themeNames[item]}</button>)}</div></div>
           </div>
         </section>
         <section className="card p-5 sm:p-7">
-          <h2 className="font-display text-2xl font-semibold">{copy.checkout.detailsTitle}</h2>
+          <h2 className="font-display text-2xl font-semibold">{copy.checkout.recipientTitle}</h2>
           <label htmlFor="recipient-name" className="mb-2 mt-6 block text-xs font-semibold">{copy.checkout.recipientName}</label>
           <input id="recipient-name" required maxLength={120} value={recipientName} onChange={event => setRecipientName(event.target.value)} className="w-full rounded-xl border border-[var(--line)] bg-[var(--cream)] px-4 py-3 text-sm outline-none transition focus:border-[var(--gold-dark)] focus:ring-2 focus:ring-[var(--gold)]/20" autoComplete="name"/>
           <label htmlFor="gift-message" className="mb-2 mt-5 block text-xs font-semibold">{copy.checkout.message}</label>
@@ -333,8 +346,15 @@ export default function CheckoutClient({ buyNow }: { buyNow: BuyNow | null }) {
         {quoteError && <p className="mt-4 text-sm text-[var(--red)]" role="alert">{quoteError}</p>}
         <button type="button" onClick={() => void refreshPriceAndQuote()} disabled={refreshingPrice || quoting} className="mt-4 w-full text-xs font-semibold text-[var(--gold-dark)] underline underline-offset-4 disabled:opacity-50">{copy.checkout.reloadProduct}</button>
         {submitError && <p className="mt-4 text-sm leading-6 text-[var(--red)]" role="alert">{submitError}</p>}
-        <button type="submit" disabled={pending || quoting || refreshingPrice || !quoteToken} className="gold-button mt-5 w-full disabled:cursor-wait disabled:opacity-55">{pending ? copy.checkout.paying : payment === "demo" ? copy.checkout.generateGiftCode : quote && quote.card === 0 ? copy.checkout.walletPay : copy.checkout.pay}<ArrowRight size={16}/></button>
+        <button ref={inlineSubmitRef} type="submit" disabled={submitDisabled} className="gold-button mt-5 w-full disabled:cursor-wait disabled:opacity-55">{submitLabel}<ArrowRight size={16}/></button>
       </aside>
     </form>
+    <style>{"@media (max-width: 767px) { body { padding-bottom: calc(80px + env(safe-area-inset-bottom)); } }"}</style>
+    <div aria-hidden={inlineSubmitVisible} inert={inlineSubmitVisible} className={`fixed inset-x-0 bottom-0 z-40 border-t border-[var(--line)] bg-[var(--paper)] pt-3 pb-[max(12px,env(safe-area-inset-bottom))] pl-[max(18px,env(safe-area-inset-left))] pr-[max(18px,env(safe-area-inset-right))] transition-transform duration-200 md:hidden ${inlineSubmitVisible ? "translate-y-full" : "shadow-[0_-8px_24px_rgba(0,0,0,0.08)]"}`}>
+      <div className="flex items-center justify-between gap-3">
+        <div className="shrink-0"><p className="text-[11px] font-semibold text-[var(--muted)]">{copy.checkout.total}</p><p className="text-lg font-bold">{quoting || !quote ? "—" : currency(quote.total)}</p></div>
+        <button type="submit" form="checkout-form" disabled={submitDisabled} className="gold-button min-w-0 !px-4 text-center text-sm leading-tight disabled:cursor-wait disabled:opacity-55">{submitLabel}<ArrowRight size={16} className="shrink-0"/></button>
+      </div>
+    </div>
   </main>;
 }

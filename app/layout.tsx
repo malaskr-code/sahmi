@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import "./globals.css";
 import { StoreProvider } from "@/lib/store";
@@ -22,6 +22,7 @@ export const metadata:Metadata={
     apple:{url:"/pwa/icon-192x192.png",sizes:"192x192",type:"image/png"},
   },
 };
+export const viewport:Viewport={width:"device-width",initialScale:1,viewportFit:"cover"};
 export default function RootLayout({children}:{children:React.ReactNode}){
   return <html lang="en" suppressHydrationWarning><body><Script id="theme-init" strategy="beforeInteractive" dangerouslySetInnerHTML={{__html:`try{document.documentElement.dataset.theme=localStorage.getItem("sahmi-theme")==="dark"?"dark":"light"}catch{document.documentElement.dataset.theme="light"}`}}/><ServiceWorkerRegistration/><StoreProvider><AuthProvider><Navbar/><main>{children}</main><Footer/><BackToTopButton/><LoginPrompt/></AuthProvider></StoreProvider></body></html>
 }

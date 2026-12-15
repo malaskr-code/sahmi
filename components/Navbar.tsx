@@ -48,7 +48,7 @@ function StoreDropdown({ mobile = false }: { mobile?: boolean }) {
 
   return (
     <div
-      className={mobile ? "relative h-full w-full" : "relative"}
+      className={mobile ? "w-full" : "relative"}
       ref={rootRef}
       onMouseEnter={!mobile ? () => setOpen(true) : undefined}
       onMouseLeave={!mobile ? () => setOpen(false) : undefined}
@@ -62,22 +62,20 @@ function StoreDropdown({ mobile = false }: { mobile?: boolean }) {
         aria-haspopup="menu"
         onFocus={!mobile ? () => setOpen(true) : undefined}
         onClick={() => setOpen(value => mobile ? !value : true)}
-        className={mobile
-          ? `relative flex min-h-12 w-full items-center justify-center text-base font-semibold ${storeActive ? "text-[var(--gold-dark)]" : "text-[var(--ink)]"}`
-          : "flex items-center gap-1 hover:text-[var(--gold-dark)]"}
+        data-active={mobile && storeActive ? "" : undefined}
+        className={mobile ? "mobile-nav-pill" : "flex items-center gap-1 hover:text-[var(--gold-dark)]"}
       >
         {t.nav.store}
         <ChevronDown
           size={14}
           aria-hidden="true"
-          className={`${mobile ? "absolute end-4" : ""} transition-transform ${open ? "rotate-180" : ""}`}
+          className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
         />
-        {mobile && storeActive && <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-[var(--gold)]" />}
       </button>
       {open && (
         <div
           className={mobile
-            ? "absolute end-0 top-full z-50 max-h-[70vh] w-[200%] overflow-y-auto border-x border-b border-[var(--line)] bg-[var(--paper)] p-2 text-start shadow-[var(--shadow)]"
+            ? "mobile-nav-menu absolute inset-x-0 top-full z-50 mt-2 max-h-[70vh] overflow-y-auto rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-2 text-start shadow-[var(--shadow)]"
             : "absolute start-0 top-full z-50 max-h-[70vh] min-w-60 overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--paper)] p-2 text-start shadow-[var(--shadow)]"}
           role="menu"
           aria-label={t.nav.store}
@@ -113,10 +111,9 @@ function StoreDropdownFallback({ mobile = false }: { mobile?: boolean }) {
   const storeActive = pathname === "/products" || pathname.startsWith("/products/");
   if (!mobile) return <Link className="hover:text-[var(--gold-dark)]" href="/products">{t.nav.store}</Link>;
   return (
-    <Link href="/products" className={`relative flex min-h-12 w-full items-center justify-center text-base font-semibold ${storeActive ? "text-[var(--gold-dark)]" : "text-[var(--ink)]"}`}>
+    <Link href="/products" data-active={storeActive ? "" : undefined} className="mobile-nav-pill">
       {t.nav.store}
-      <ChevronDown size={14} aria-hidden="true" className="absolute end-4" />
-      {storeActive && <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-[var(--gold)]" />}
+      <ChevronDown size={14} aria-hidden="true" className="shrink-0" />
     </Link>
   );
 }
@@ -241,19 +238,22 @@ export function Navbar() {
           </div>
         </div>
       </div>
-      <nav className="relative grid min-h-12 grid-cols-2 border-t border-[var(--line)] text-sm font-semibold md:hidden" aria-label={t.nav.home}>
-          <Link
-            className={`relative flex min-h-12 items-center justify-center text-base ${homeActive ? "text-[var(--gold-dark)]" : "text-[var(--ink)]"}`}
-            href="/"
-            aria-current={homeActive ? "page" : undefined}
-          >
-            {t.nav.home}
-            {homeActive && <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-[var(--gold)]" />}
-          </Link>
-          <Suspense fallback={<StoreDropdownFallback mobile />}>
-            <StoreDropdown mobile />
-          </Suspense>
-          <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-1/2 z-10 w-px bg-[var(--line)]" />
+      <nav className="mobile-nav md:hidden" aria-label={t.nav.home}>
+        <div className="page-shell">
+          <div className="relative grid grid-cols-2 gap-2">
+            <Link
+              className="mobile-nav-pill"
+              href="/"
+              data-active={homeActive ? "" : undefined}
+              aria-current={homeActive ? "page" : undefined}
+            >
+              {t.nav.home}
+            </Link>
+            <Suspense fallback={<StoreDropdownFallback mobile />}>
+              <StoreDropdown mobile />
+            </Suspense>
+          </div>
+        </div>
       </nav>
     </header>
   );

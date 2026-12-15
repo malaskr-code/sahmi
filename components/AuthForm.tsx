@@ -5,6 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, LockKeyhole } from "lucide-react";
 import { accountCopy } from "@/data/account-copy";
+import { commerceCopy } from "@/data/commerce-copy";
+import { formatKwd, getProduct, SERVICE_FEE, type Product } from "@/lib/products";
+import { formatQuantity } from "@/lib/metal-units";
 import { AuthRequestError, useAuth } from "@/lib/auth-client";
 import { authMessage, safeReturnTo, validateCredentials } from "@/lib/auth-validation";
 import { useStore } from "@/lib/store";
@@ -25,6 +28,7 @@ export function AuthForm({ mode }: AuthFormProps) {
   const [registered, setRegistered] = useState(false);
   const [pending, setPending] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
+  const [buyNow, setBuyNow] = useState<{ productId: string; shares: number; product?: Product } | null>(null);
   const isSignup = mode === "signup";
 
   useEffect(() => {
@@ -32,6 +36,19 @@ export function AuthForm({ mode }: AuthFormProps) {
     setReturnTo(safeReturnTo(params.get("next"), "/wallet"));
     setRegistered(params.get("registered") === "1");
   }, []);
+
+  useEffect(() => {
+    const next = new URL(returnTo, window.location.origin);
+    const productId = next.pathname === "/checkout" ? next.searchParams.get("buyNow") : null;
+    const shares = Number(next.searchParams.get("shares"));
+    if (!productId || !(shares > 0)) { setBuyNow(null); return; }
+    setBuyNow({ productId, shares });
+    const controller = new AbortController();
+    getProduct(productId, controller.signal)
+      .then(product => setBuyNow({ productId, shares, product }))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [returnTo]);
 
   useEffect(() => {
     if (!loading && user) {
@@ -100,6 +117,16 @@ export function AuthForm({ mode }: AuthFormProps) {
   const title = isSignup ? copy.signupTitle : copy.loginTitle;
   const intro = isSignup ? copy.signupIntro : copy.loginIntro;
   const label = isSignup ? copy.signupLabel : copy.loginLabel;
+  const buyNowSummary = buyNow && (() => {
+    const { product, shares } = buyNow;
+    const checkoutCopy = commerceCopy[lang].checkout;
+    const name = product ? (lang === "ar" ? product.nameAr : product.name) : buyNow.productId.toUpperCase();
+    const template = product?.type === "metal" ? checkoutCopy.loginSummaryMetal : shares === 1 ? checkoutCopy.loginSummaryOneShare : checkoutCopy.loginSummaryShares;
+    const text = template
+      .replace("{quantity}", formatQuantity(shares, product?.type ?? "share", lang))
+      .replace("{name}", name);
+    return product ? `${text} · ${formatKwd(shares * product.price + SERVICE_FEE, lang)}` : text;
+  })();
 
   return (
     <div className="page-shell flex min-h-[70dvh] items-center justify-center py-12 md:py-16">
@@ -110,6 +137,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--gold-dark)]">Sahmi</p>
         <h1 id="auth-title" className="font-display text-3xl font-semibold leading-tight text-[var(--ink)]">{title}</h1>
         <p className="mt-2 text-sm leading-6 text-[var(--muted)]">{intro}</p>
+        {buyNowSummary && <p className="mt-5 rounded-lg border border-[var(--line)] bg-[var(--soft)] px-4 py-3 text-sm font-semibold leading-6 text-[var(--ink)]">{buyNowSummary}</p>}
 
         {registered && !isSignup && <p className="mt-5 rounded-lg border border-[var(--line)] bg-[var(--soft)] px-4 py-3 text-sm leading-6" role="status">{copy.registered}</p>}
         {message && <p className="mt-5 rounded-lg border border-[var(--red)]/30 bg-[var(--soft)] px-4 py-3 text-sm leading-6 text-[var(--red)]" role="alert">{authMessage(message, lang)}</p>}
