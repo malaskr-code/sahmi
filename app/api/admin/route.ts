@@ -3,6 +3,7 @@ import { authError, sameOrigin } from "@/lib/auth-response";
 import { requestUser } from "@/lib/auth";
 import {
   getAdminCompanies,
+  getAdminMessages,
   getAdminOrderDetail,
   getAdminOrders,
   getAdminOverview,
@@ -10,6 +11,7 @@ import {
   getAdminUsers,
 } from "@/lib/admin-data";
 import { connectDB } from "@/lib/db";
+import ContactMessage from "@/models/ContactMessage";
 import Product from "@/models/Product";
 import User from "@/models/User";
 import { refreshPrices } from "@/lib/price-refresh";
@@ -81,6 +83,7 @@ export async function GET(request: Request) {
       const page = Number(search.get("page") ?? 1);
       return json(await getAdminUsers(Number.isFinite(page) ? page : 1, user.id));
     }
+    if (view === "messages") return json(await getAdminMessages());
     return json({ error: "invalidView" }, 400);
   } catch {
     return authError("serverError", 500, request);
@@ -131,6 +134,18 @@ export async function PATCH(request: Request) {
       if (!mongoose.isValidObjectId(id) || typeof body.disabled !== "boolean") return json({ error: "invalidUser" }, 400);
       if (new mongoose.Types.ObjectId(id).toString() === user.id) return json({ error: "selfDisable" }, 400);
       const updated = await User.findByIdAndUpdate(id, { $set: { disabled: body.disabled } }, { new: true }).select("_id").lean();
+      return updated ? json({ ok: true }) : json({ error: "notFound" }, 404);
+    }
+
+    if (body.action === "setMessageRead" || body.action === "deleteMessage") {
+      const id = typeof body.id === "string" ? body.id : "";
+      if (!mongoose.isValidObjectId(id)) return json({ error: "invalidMessage" }, 400);
+      if (body.action === "deleteMessage") {
+        const deleted = await ContactMessage.findByIdAndDelete(id).select("_id").lean();
+        return deleted ? json({ ok: true }) : json({ error: "notFound" }, 404);
+      }
+      if (typeof body.read !== "boolean") return json({ error: "invalidMessage" }, 400);
+      const updated = await ContactMessage.findByIdAndUpdate(id, { $set: { read: body.read } }, { new: true }).select("_id").lean();
       return updated ? json({ ok: true }) : json({ error: "notFound" }, 404);
     }
 

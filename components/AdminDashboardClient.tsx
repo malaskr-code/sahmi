@@ -6,6 +6,7 @@ import {
   Building2,
   ChartColumnIncreasing,
   LayoutDashboard,
+  Mail,
   ShieldCheck,
   ShoppingBag,
   UsersRound,
@@ -16,6 +17,7 @@ import { AdminOrders } from "./admin/AdminOrders";
 import { AdminCompanies } from "./admin/AdminCompanies";
 import { AdminPrices } from "./admin/AdminPrices";
 import { AdminUsers } from "./admin/AdminUsers";
+import { AdminMessages } from "./admin/AdminMessages";
 import { AdminAdmins } from "./admin/AdminAdmins";
 import { useAdminCopy } from "./admin/admin-ui";
 
@@ -25,6 +27,7 @@ const tabs: Array<{ id: Exclude<AdminTab, "admins">; icon: typeof LayoutDashboar
   { id: "companies", icon: Building2 },
   { id: "prices", icon: ChartColumnIncreasing },
   { id: "users", icon: UsersRound },
+  { id: "messages", icon: Mail },
 ];
 
 export function AdminDashboardClient({ isOwner, initialTab }: { isOwner: boolean; initialTab: AdminTab }) {
@@ -42,6 +45,7 @@ export function AdminDashboardClient({ isOwner, initialTab }: { isOwner: boolean
     companies: <AdminCompanies />,
     prices: <AdminPrices />,
     users: <AdminUsers />,
+    messages: <AdminMessages />,
     admins: <AdminAdmins />,
   }[active];
   const themeVariables = {

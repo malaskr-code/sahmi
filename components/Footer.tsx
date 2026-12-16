@@ -32,27 +32,24 @@ export function Footer() {
     setSending(true);
     setSent(false);
     setError(false);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
     try {
-      const response = await fetch("https://formsubmit.co/ajax/sahmiapp@gmail.com", {
+      const honey = (event.currentTarget.elements.namedItem("_honey") as HTMLInputElement).value;
+      const response = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({
-          ...normalized,
-          _subject: `New message from Sahmi: ${normalized.name}`,
-          _template: "table",
-          _captcha: "false",
-          _honey: "",
-        }),
+        body: JSON.stringify({ ...normalized, _honey: honey }),
+        signal: controller.signal,
       });
-      const result = await response.json() as { success?: boolean | string };
-      if (!response.ok || (result.success !== true && result.success !== "true")) {
-        throw new Error("Form submission failed");
-      }
+      const result = await response.json().catch(() => ({})) as { success?: boolean };
+      if (!response.ok || result.success !== true) throw new Error("Contact form failed");
       setForm({ name: "", email: "", message: "" });
       setSent(true);
     } catch {
       setError(true);
     } finally {
+      clearTimeout(timeout);
       setSending(false);
     }
   }
@@ -134,12 +131,11 @@ export function Footer() {
               <input
                 type="text"
                 name="_honey"
-                value=""
+                defaultValue=""
                 tabIndex={-1}
                 autoComplete="off"
                 aria-hidden="true"
                 className="hidden"
-                readOnly
               />
               <button type="submit" disabled={sending} className="gold-button min-h-10 w-full justify-center disabled:cursor-wait disabled:opacity-60">
                 {sending ? t.footer.sending : t.footer.send}

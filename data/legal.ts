@@ -150,7 +150,7 @@ const en: Record<LegalDocId, LegalDoc> = {
             "Your password, stored only as a one-way hash. We cannot read your password.",
             "Gift details: the recipient's name, your message, the occasion and card design you chose, and the gift code. Gift codes are stored in protected form.",
             "Orders and wallet activity: what you bought, top-ups, payments, sales of metal, fees and your portfolio.",
-            "Messages you send us through the contact form: your name, email and message.",
+            "Messages you send us through the contact form: your name, email and message. Sahmi stores them in its own database and does not send them to an outside form or email service.",
           ],
           "We do not receive your full card number. Card details are entered with and processed by Tap Payments.",
         ],
@@ -176,7 +176,6 @@ const en: Record<LegalDocId, LegalDoc> = {
           [
             "Tap Payments, to process card payments",
             "our database and hosting providers, where account and order data is stored (MongoDB)",
-            "a form delivery service that forwards messages sent through the contact form to us by email",
             "authorities, when the law of the State of Kuwait requires it",
           ],
           "Price data comes from third-party market, metals and exchange rate providers. We do not send them your personal information.",
@@ -398,7 +397,7 @@ const ar: Record<LegalDocId, LegalDoc> = {
             "كلمة المرور، وتُحفظ بتشفير أحادي الاتجاه فقط، فلا يمكننا قراءتها.",
             "بيانات الهدية: اسم المُهدى إليه ورسالتك والمناسبة وتصميم البطاقة ورمز الهدية. وتُحفظ رموز الهدايا بصيغة محمية.",
             "الطلبات ونشاط المحفظة: مشترياتك، وعمليات الشحن، والمدفوعات، ومبيعات المعادن، والرسوم، ومحفظتك الاستثمارية.",
-            "الرسائل التي ترسلها عبر نموذج التواصل: اسمك وبريدك ورسالتك.",
+            "الرسائل التي ترسلها عبر نموذج التواصل: اسمك وبريدك ورسالتك. يحفظها سهمي في قاعدة بياناته ولا يرسلها إلى أي خدمة خارجية للنماذج أو البريد.",
           ],
           "لا نستلم رقم بطاقتك الكامل، إذ تُدخل بيانات البطاقة لدى Tap Payments وتعالجها هي.",
         ],
@@ -424,7 +423,6 @@ const ar: Record<LegalDocId, LegalDoc> = {
           [
             "Tap Payments لمعالجة المدفوعات بالبطاقات",
             "مزوّدو قاعدة البيانات والاستضافة حيث تُحفظ بيانات الحسابات والطلبات (MongoDB)",
-            "خدمة لإرسال النماذج تحوّل إلينا الرسائل المرسلة عبر نموذج التواصل بالبريد الإلكتروني",
             "الجهات الرسمية عندما يُلزمنا قانون دولة الكويت بذلك",
           ],
           "تأتي بيانات الأسعار من مزوّدين خارجيين لأسعار السوق والمعادن والصرف، ولا نرسل إليهم أي معلومات شخصية عنك.",

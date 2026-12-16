@@ -1,5 +1,6 @@
 import mongoose, { Types } from "mongoose";
 import ApiCallLog from "@/models/ApiCallLog";
+import ContactMessage from "@/models/ContactMessage";
 import MetalPrice from "@/models/MetalPrice";
 import Gift from "@/models/Gift";
 import Order from "@/models/Order";
@@ -12,6 +13,7 @@ import { isMarketOpen } from "@/lib/market-hours";
 import { decryptGiftCode, hashGiftCode, normalizeGiftCode } from "@/lib/gift-codes";
 import type {
   AdminCompany,
+  AdminMessageRow,
   AdminOrderDetail,
   AdminOrderRow,
   AdminPaymentMethod,
@@ -485,4 +487,20 @@ export async function getAdminUsers(pageValue: number, currentAdminId: string) {
     };
   });
   return { users: rows, total, page, pageSize: PAGE_SIZE, pageCount, currentAdminId };
+}
+
+export async function getAdminMessages() {
+  const [messages, unread] = await Promise.all([
+    ContactMessage.find({}).select("_id name email message read createdAt").sort({ createdAt: -1, _id: -1 }).limit(200).lean(),
+    ContactMessage.countDocuments({ read: false }),
+  ]);
+  const rows: AdminMessageRow[] = messages.map(message => ({
+    id: String(message._id),
+    name: String(message.name),
+    email: String(message.email),
+    message: String(message.message),
+    read: Boolean(message.read),
+    createdAt: new Date(message.createdAt).toISOString(),
+  }));
+  return { messages: rows, unread };
 }

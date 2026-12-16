@@ -2,7 +2,7 @@ export const adminDashboardCopy = {
   en: {
     title: "Admin dashboard",
     subtitle: "Manage Sahmi orders, companies, pricing, and accounts.",
-    tabs: { overview: "Overview", orders: "Orders", companies: "Companies", prices: "Prices", users: "Users", admins: "Admins" },
+    tabs: { overview: "Overview", orders: "Orders", companies: "Companies", prices: "Prices", users: "Users", messages: "Messages", admins: "Admins" },
     common: {
       loading: "Loading…",
       loadError: "Could not load this information.",
@@ -149,6 +149,16 @@ export const adminDashboardCopy = {
       self: "You cannot disable your own account.",
       noUsers: "No users found.",
     },
+    messages: {
+      title: "Messages",
+      unread: "unread",
+      new: "New",
+      markRead: "Mark as read",
+      markUnread: "Mark as unread",
+      delete: "Delete",
+      confirmDelete: "Delete this message from {name}? This cannot be undone.",
+      noMessages: "No messages yet.",
+    },
     admins: {
       title: "Admins",
       email: "Email address",
@@ -173,6 +183,7 @@ export const adminDashboardCopy = {
       selfDisable: "You cannot disable your own account.",
       notFound: "The requested item was not found.",
       invalidAction: "That action is not available.",
+      invalidMessage: "That message could not be updated.",
     },
     themes: {
       eid: "Eid",
@@ -186,7 +197,7 @@ export const adminDashboardCopy = {
   ar: {
     title: "لوحة الإدارة",
     subtitle: "إدارة الطلبات والشركات والأسعار والحسابات في سهمي.",
-    tabs: { overview: "نظرة عامة", orders: "الطلبات", companies: "الشركات", prices: "الأسعار", users: "المستخدمون", admins: "المشرفون" },
+    tabs: { overview: "نظرة عامة", orders: "الطلبات", companies: "الشركات", prices: "الأسعار", users: "المستخدمون", messages: "الرسائل", admins: "المشرفون" },
     common: {
       loading: "جارٍ التحميل…",
       loadError: "تعذر تحميل البيانات.",
@@ -333,6 +344,16 @@ export const adminDashboardCopy = {
       self: "لا يمكنك تعطيل حسابك.",
       noUsers: "لا يوجد مستخدمون.",
     },
+    messages: {
+      title: "الرسائل",
+      unread: "غير مقروءة",
+      new: "جديدة",
+      markRead: "تحديد كمقروءة",
+      markUnread: "تحديد كغير مقروءة",
+      delete: "حذف",
+      confirmDelete: "حذف هذه الرسالة من {name}؟ لا يمكن التراجع عن ذلك.",
+      noMessages: "لا توجد رسائل بعد.",
+    },
     admins: {
       title: "المشرفون",
       email: "البريد الإلكتروني",
@@ -357,6 +378,7 @@ export const adminDashboardCopy = {
       selfDisable: "لا يمكنك تعطيل حسابك.",
       notFound: "العنصر المطلوب غير موجود.",
       invalidAction: "هذا الإجراء غير متاح.",
+      invalidMessage: "تعذر تحديث هذه الرسالة.",
     },
     themes: {
       eid: "العيد",

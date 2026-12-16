@@ -9,7 +9,7 @@ export type AuthUser = {
 export type AuthErrorCode =
   | "required" | "emailInvalid" | "passwordShort" | "passwordLong"
   | "inputTooLong" | "emailTaken" | "invalidCredentials" | "unauthorized"
-  | "forbidden" | "serverError" | "invalidRequest";
+  | "forbidden" | "serverError" | "invalidRequest" | "tooManyRequests";
 
 const messages: Record<"en" | "ar", Record<AuthErrorCode, string>> = {
   en: {
@@ -24,6 +24,7 @@ const messages: Record<"en" | "ar", Record<AuthErrorCode, string>> = {
     forbidden: "You do not have permission to open this page.",
     serverError: "We couldn’t complete your request. Please try again.",
     invalidRequest: "The request is invalid. Please try again.",
+    tooManyRequests: "Too many attempts. Please wait a while and try again.",
   },
   ar: {
     required: "يرجى تعبئة جميع الحقول.",
@@ -37,6 +38,7 @@ const messages: Record<"en" | "ar", Record<AuthErrorCode, string>> = {
     forbidden: "ليس لديك صلاحية لفتح هذه الصفحة.",
     serverError: "تعذر إكمال طلبك. يرجى المحاولة مرة أخرى.",
     invalidRequest: "الطلب غير صالح. يرجى المحاولة مرة أخرى.",
+    tooManyRequests: "محاولات كثيرة. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.",
   },
 };
 
