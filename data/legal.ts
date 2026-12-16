@@ -3,7 +3,7 @@
  *
  * These Terms, Privacy and Refund texts are plain-language drafts written from
  * how Sahmi works in the code today (accounts, wallet, Tap card payments, gift
- * codes, third-party prices, the fixed 0.250 KWD service fee, MongoDB storage).
+ * codes, third-party prices, the fixed 0.750 KWD service fee, MongoDB storage).
  * A Kuwaiti lawyer must review them before launch. Items the owner must
  * confirm are marked "to be confirmed" below and in the page footer block:
  *   - the contact email (LEGAL_CONTACT_EMAIL is a placeholder)
@@ -68,7 +68,7 @@ const en: Record<LegalDocId, LegalDoc> = {
       {
         heading: "Fees",
         body: [
-          "Each order includes a fixed service fee of 0.250 KWD, shown before you pay. The fee covers the cost of preparing and delivering the gift. Your card issuer may charge its own fees, which we do not control.",
+          "Each order includes a fixed service fee of 0.750 KWD, shown before you pay. The fee covers the cost of preparing and delivering the gift. Your card issuer may charge its own fees, which we do not control.",
         ],
       },
       {
@@ -240,7 +240,7 @@ const en: Record<LegalDocId, LegalDoc> = {
         heading: "Gifts that have not been redeemed",
         body: [
           "If a gift code has not been redeemed yet, you may be able to get a refund. If we agree to a refund, the gift code is cancelled and can no longer be used.",
-          "Because share and metal prices change, the amount refunded may be based on the current value of the gift rather than the price you paid, and the 0.250 KWD service fee may not be refunded. The exact rule is to be confirmed and will be explained when you ask.",
+          "Because share and metal prices change, the amount refunded may be based on the current value of the gift rather than the price you paid, and the 0.750 KWD service fee may not be refunded. The exact rule is to be confirmed and will be explained when you ask.",
         ],
       },
       {
@@ -316,7 +316,7 @@ const ar: Record<LegalDocId, LegalDoc> = {
       {
         heading: "الرسوم",
         body: [
-          "يتضمن كل طلب رسوم خدمة ثابتة قدرها 0.250 د.ك، تظهر لك قبل الدفع، وتغطي تكلفة تجهيز الهدية وتسليمها. وقد يفرض البنك المُصدر لبطاقتك رسوماً خاصة به لا نتحكم بها.",
+          "يتضمن كل طلب رسوم خدمة ثابتة قدرها 0.750 د.ك، تظهر لك قبل الدفع، وتغطي تكلفة تجهيز الهدية وتسليمها. وقد يفرض البنك المُصدر لبطاقتك رسوماً خاصة به لا نتحكم بها.",
         ],
       },
       {
@@ -486,7 +486,7 @@ const ar: Record<LegalDocId, LegalDoc> = {
         heading: "الهدايا التي لم تُستلم بعد",
         body: [
           "إذا لم يُستخدم رمز الهدية بعد، فقد يكون الاسترجاع ممكناً. وعند الموافقة على الاسترجاع يُلغى رمز الهدية ولا يعود صالحاً للاستخدام.",
-          "ولأن أسعار الأسهم والمعادن تتغير، فقد يُحتسب المبلغ المسترد على أساس القيمة الحالية للهدية لا السعر الذي دفعته، وقد لا تُسترد رسوم الخدمة البالغة 0.250 د.ك. وسيتم تأكيد القاعدة الدقيقة وتوضيحها لك عند تقديم الطلب.",
+          "ولأن أسعار الأسهم والمعادن تتغير، فقد يُحتسب المبلغ المسترد على أساس القيمة الحالية للهدية لا السعر الذي دفعته، وقد لا تُسترد رسوم الخدمة البالغة 0.750 د.ك. وسيتم تأكيد القاعدة الدقيقة وتوضيحها لك عند تقديم الطلب.",
         ],
       },
       {

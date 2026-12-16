@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, ViewTransition, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Building2,
@@ -187,5 +187,10 @@ function ProductsFallback() {
 }
 
 export default function ProductsPage() {
-  return <Suspense fallback={<ProductsFallback />}><ProductsContent /></Suspense>;
+  // Arriving from "Browse the store" on the home page plays the "to-store" view transition (see globals.css)
+  return (
+    <ViewTransition enter={{ "to-store": "to-store", default: "none" }} exit="none" default="none">
+      <Suspense fallback={<ProductsFallback />}><ProductsContent /></Suspense>
+    </ViewTransition>
+  );
 }

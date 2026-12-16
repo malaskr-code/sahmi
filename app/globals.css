@@ -102,7 +102,7 @@ body.dark .legal-page,html[data-theme="dark"] body .legal-page{--muted:#b7bdc4;-
 
 /* Phone nav row under the header (components/Navbar.tsx): Home and Store as two separate pills, matching .outline-button and the store filter pill.
    Font size and color live here because the unlayered `button{font:inherit}` and `a{color:inherit}` beat Tailwind utilities */
-.mobile-nav{padding-bottom:12px}
+.mobile-nav{padding-block:12px;border-top:1px solid var(--line)}
 .mobile-nav-pill{position:relative;display:flex;width:100%;min-height:44px;align-items:center;justify-content:center;gap:6px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);font-size:15px;font-weight:600;line-height:1.2;cursor:pointer;transition:background-color .2s,border-color .2s,transform .12s}
 .mobile-nav-pill[data-active]{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 16%,var(--paper))}
 .mobile-nav-pill[aria-expanded="true"]{border-color:var(--gold)}
@@ -110,3 +110,27 @@ body.dark .legal-page,html[data-theme="dark"] body .legal-page{--muted:#b7bdc4;-
 .mobile-nav-pill:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 @media(hover:hover){.mobile-nav-pill:hover{border-color:var(--gold);background:var(--soft)}.mobile-nav-pill[data-active]:hover{background:color-mix(in srgb,var(--gold) 22%,var(--paper))}}
 @media(prefers-reduced-motion:reduce){.mobile-nav-pill{transition:none}.mobile-nav-pill:active{transform:none}}
+
+/* Home hero growth line (components/ui/HeroGrowthChart.tsx): a quiet rising price line, drawn once from left to right */
+body[dir="rtl"] .hero-growth{transform:scaleX(-1)}
+.hero-growth__grid{stroke:var(--line);stroke-width:1;stroke-dasharray:2 6}
+.hero-growth__line{stroke:var(--gold);stroke-opacity:.7;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.hero-growth__plot{clip-path:inset(0 0 0 0);animation:hero-growth-draw 1.4s cubic-bezier(.2,.8,.2,1) .25s both}
+.hero-growth__dot{width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:999px;background:var(--gold);box-shadow:0 0 0 5px color-mix(in srgb,var(--gold) 18%,transparent);animation:hero-growth-dot .3s ease-out 1.5s both}
+@keyframes hero-growth-draw{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes hero-growth-dot{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.hero-growth__plot,.hero-growth__dot{animation:none}}
+
+/* "Browse the store" -> store page (app/page.tsx, app/products/page.tsx): the home content lifts away, the store rises in.
+   The header is anchored so only the content moves. Vertical motion reads the same in English and Arabic */
+::view-transition{pointer-events:none}
+::view-transition-group(site-header){animation:none;z-index:100}
+::view-transition-old(site-header){display:none}
+::view-transition-new(site-header){animation:none}
+::view-transition-old(.to-store){animation:vt-fade-out .18s ease-in both,vt-lift-out .3s cubic-bezier(.4,0,1,1) both}
+::view-transition-new(.to-store){animation:vt-fade-in .3s ease-out .12s both,vt-rise-in .42s cubic-bezier(.2,.8,.2,1) .12s both}
+@keyframes vt-fade-out{to{opacity:0}}
+@keyframes vt-fade-in{from{opacity:0}}
+@keyframes vt-lift-out{to{transform:translateY(-16px) scale(.985)}}
+@keyframes vt-rise-in{from{transform:translateY(28px)}}
+@media(prefers-reduced-motion:reduce){::view-transition-old(*),::view-transition-new(*),::view-transition-group(*){animation-duration:0s!important;animation-delay:0s!important}}

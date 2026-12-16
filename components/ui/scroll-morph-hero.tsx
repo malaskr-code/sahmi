@@ -259,7 +259,7 @@ export default function ScrollMorphHero({ lang, dark }: ScrollMorphHeroProps) {
   return (
     <div
       ref={containerRef}
-      className="relative flex aspect-square w-full items-center justify-center overflow-visible"
+      className="relative flex aspect-[6/5] w-full items-center md:aspect-square justify-center overflow-visible"
       dir={isArabic ? "rtl" : "ltr"}
       role="group"
       aria-label={isArabic ? "بطاقات هدايا سهمي" : "Sahmi gift cards"}

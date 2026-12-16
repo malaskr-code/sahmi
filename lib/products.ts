@@ -15,7 +15,7 @@ export function getProducts(signal?: AbortSignal): Promise<Product[]> {
 export function getProduct(id: string, signal?: AbortSignal): Promise<Product> {
  return request(`/api/products/${encodeURIComponent(id)}`, signal);
 }
-export const SERVICE_FEE = 0.25;
+export const SERVICE_FEE = 0.75;
 export function formatKwd(value:number,lang:"en"|"ar"="en") {
  return new Intl.NumberFormat(lang==="ar"?"ar-KW":"en-KW",{minimumFractionDigits:3,maximumFractionDigits:3}).format(value)+" "+(lang==="ar"?"د.ك":"KWD");
 }

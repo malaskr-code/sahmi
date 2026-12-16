@@ -1,11 +1,14 @@
 "use client";
 
+import { ViewTransition } from "react";
 import { useStore } from "@/lib/store";
 
 export default function Loading() {
   const { t } = useStore();
 
+  // When the store is not prefetched yet, this skeleton is what "Browse the store" lands on, so it plays the same "to-store" entrance
   return (
+    <ViewTransition enter={{ "to-store": "to-store", default: "none" }} exit="none" default="none">
     <div className="page-shell min-h-[55vh] pt-12" role="status" aria-live="polite">
       <span className="sr-only">{t.common.loading}</span>
       <div className="h-8 w-56 animate-pulse rounded-lg bg-[var(--soft)]" />
@@ -20,5 +23,6 @@ export default function Loading() {
         ))}
       </div>
     </div>
+    </ViewTransition>
   );
 }

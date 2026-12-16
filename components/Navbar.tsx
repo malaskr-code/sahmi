@@ -212,7 +212,7 @@ export function Navbar() {
   const pathname = usePathname();
   const homeActive = pathname === "/";
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--line)] bg-[var(--cream)]/95 backdrop-blur">
+    <header style={{ viewTransitionName: "site-header" }} className="sticky top-0 z-30 border-[var(--line)] md:border-b bg-[var(--cream)]/95 backdrop-blur">
       <div className="page-shell">
         <div className="flex min-h-[72px] items-center justify-between gap-2 sm:gap-3">
           <div className="flex min-w-0 shrink-0 items-center gap-5">

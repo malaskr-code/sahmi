@@ -7,9 +7,11 @@ import {
   Heart,
   Wallet,
 } from "lucide-react";
+import { ViewTransition } from "react";
 import { useStore } from "@/lib/store";
 import ScrollMorphHero from "@/components/ui/scroll-morph-hero";
 import { InteractiveHeadline } from "@/components/ui/InteractiveHeadline";
+import { HeroGrowthChart } from "@/components/ui/HeroGrowthChart";
 
 const stepIcons = [Wallet, Gift, Heart];
 
@@ -17,9 +19,12 @@ export default function HomePage() {
   const { t, lang, dark } = useStore();
 
   return (
+    // Leaving for the store via "Browse the store" plays the "to-store" view transition (see globals.css)
+    <ViewTransition exit={{ "to-store": "to-store", default: "none" }} enter="none" default="none">
     <div>
       <section className="page-shell home-hero">
-        <div className="relative grid min-h-[540px] items-center gap-4 overflow-hidden rounded-[18px] border border-[var(--line)] bg-[var(--paper)] px-7 py-16 shadow-[var(--shadow)] md:min-h-[640px] md:grid-cols-[1fr_.85fr] md:gap-2 md:px-16 md:py-24">
+        <div className="relative grid items-center gap-4 overflow-hidden rounded-[18px] border border-[var(--line)] bg-[var(--paper)] px-7 pb-8 pt-12 shadow-[var(--shadow)] md:min-h-[640px] md:grid-cols-[1fr_.85fr] md:gap-2 md:px-16 md:py-24">
+          <HeroGrowthChart />
           <div className="relative z-10 max-w-[630px] fade-up">
             <InteractiveHeadline
               text={t.home.title}
@@ -28,12 +33,12 @@ export default function HomePage() {
             <p className="mt-6 max-w-[480px] text-base leading-7 text-[var(--muted)] md:text-lg">
               {t.home.subtitle}
             </p>
-            <Link className="gold-button mt-10" href="/products">
+            <Link className="gold-button mt-8 md:mt-10" href="/products" transitionTypes={["to-store"]}>
               {t.home.browse}
-              <ArrowRight size={17} />
+              <ArrowRight size={17} className="rtl:-scale-x-100" />
             </Link>
           </div>
-          <div className="relative mx-auto mt-5 w-full max-w-[300px] md:mt-0 md:max-w-[480px]">
+          <div className="relative z-10 mx-auto mt-2 w-full max-w-[300px] md:mt-0 md:max-w-[480px]">
             <ScrollMorphHero lang={lang} dark={dark} />
           </div>
         </div>
@@ -62,5 +67,6 @@ export default function HomePage() {
         </div>
       </section>
     </div>
+    </ViewTransition>
   );
 }

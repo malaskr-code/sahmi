@@ -1,6 +1,6 @@
 export const KWD_FILS_PER_UNIT = 1000;
 export const TOPUP_AMOUNT_INCREMENT_FILS = 10;
-export const SERVICE_FEE_FILS = 250;
+export const SERVICE_FEE_FILS = 750;
 export const MIN_TOPUP_FILS = 1000;
 export const MIN_CARD_PAYMENT_FILS = 100;
 

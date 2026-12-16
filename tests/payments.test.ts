@@ -9,18 +9,24 @@ import {
   kwdToFils,
   parseTopupFils,
 } from "../lib/money";
+import { SERVICE_FEE } from "../lib/products";
 import { createGiftCode, decryptGiftCode, encryptGiftCode, hashGiftCode } from "../lib/gift-codes";
 import { signPriceQuote, verifyPriceQuote } from "../lib/price-quote";
 import { createTapCharge, verifyTapWebhookHash } from "../lib/tap";
 
 test("Tap checkout amounts and Sahmi wallet accounting use KWD fils", () => {
   assert.equal(KWD_FILS_PER_UNIT, 1000);
-  assert.equal(SERVICE_FEE_FILS, 250);
+  assert.equal(SERVICE_FEE_FILS, 750);
+  // The client display fee must match the server-charged fee.
+  assert.equal(SERVICE_FEE, filsToKwd(SERVICE_FEE_FILS));
+  assert.equal(kwdToFils(SERVICE_FEE), 750);
+  assert.equal(kwdToFils(0.813) + SERVICE_FEE_FILS, 1563);
   assert.equal(MIN_CARD_PAYMENT_FILS, 100);
   assert.equal(kwdToFils(5), 5000);
   assert.equal(kwdToFils(0.01), 10);
   assert.equal(kwdToFils(0.813), 813);
   assert.equal(filsToKwd(250), 0.25);
+  assert.equal(filsToKwd(750), 0.75);
   assert.equal(parseTopupFils(1), 1000);
   assert.equal(parseTopupFils(5), 5000);
   assert.equal(parseTopupFils(0.99), null);
