@@ -98,8 +98,7 @@ export function LegalDocument({ doc }: { doc: LegalDocId }) {
             <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
               <Mail size={16} aria-hidden="true" className="text-[var(--gold-dark)]" />
               <span className="sr-only">{labels.emailUs}: </span>
-              <bdi dir="ltr" className="font-medium">{LEGAL_CONTACT_EMAIL}</bdi>
-              <span className="text-[var(--muted)]">({labels.toBeConfirmed})</span>
+              <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} dir="ltr" className="font-medium underline-offset-4 hover:text-[var(--gold-dark)] hover:underline">{LEGAL_CONTACT_EMAIL}</a>
             </p>
             <p className="mt-2 text-sm text-[var(--muted)]">{labels.contactForm}</p>
           </aside>

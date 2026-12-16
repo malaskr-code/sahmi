@@ -18,16 +18,14 @@ function StoreDropdown({ mobile = false }: { mobile?: boolean }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const requestedSector = searchParams.get("sector");
   const currentSector = pathname === "/products"
-    ? isSectorKey(requestedSector) ? requestedSector : "all"
+    ? requestedSector === "stocks" || isSectorKey(requestedSector) ? requestedSector : "all"
     : "";
   const storeActive = pathname === "/products" || pathname.startsWith("/products/");
+  // Two doors into the store; sector categories stay inside the store itself.
+  const metals = SECTORS.find(group => group.id === "gold-silver")!;
   const options = [
-    { id: "all", href: "/products", label: t.nav.allCompanies },
-    ...SECTORS.map(group => ({
-      id: group.id,
-      href: `/products?sector=${group.id}`,
-      label: lang === "ar" ? group.labelAr : group.labelEn,
-    })),
+    { id: "stocks", href: "/products?sector=stocks", label: t.nav.stocks },
+    { id: metals.id, href: `/products?sector=${metals.id}`, label: lang === "ar" ? metals.labelAr : metals.labelEn },
   ];
 
   useEffect(() => {

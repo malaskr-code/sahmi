@@ -11,6 +11,7 @@ import {
   Monitor,
   Radio,
   Search,
+  TrendingUp,
   Truck,
   X,
 } from "lucide-react";
@@ -40,7 +41,8 @@ function ProductsContent() {
   const categoryMenuRef = useRef<HTMLDivElement>(null);
   const { products: all, loading, error, retry } = useProducts();
   const requestedSector = searchParams.get("sector");
-  const sector: SectorKey | "all" = isSectorKey(requestedSector) ? requestedSector : "all";
+  // "stocks" is a store-only filter: every share, no metals (the navbar's Stocks link).
+  const sector: SectorKey | "all" | "stocks" = requestedSector === "stocks" || isSectorKey(requestedSector) ? requestedSector : "all";
 
   useEffect(() => {
     if (!categoryOpen) return;
@@ -61,12 +63,12 @@ function ProductsContent() {
   const filtered = useMemo(() => {
     const normalizedQuery = query.toLowerCase();
     return all.filter(product =>
-      (sector === "all" || product.sectorKey === sector)
+      (sector === "all" || (sector === "stocks" ? product.type !== "metal" : product.sectorKey === sector))
       && `${product.name} ${product.nameAr} ${product.ticker} ${product.type === "metal" ? "gold silver metal metals ذهب فضة معدن معادن" : ""} ${sectorLabel(product.sectorKey, "en")} ${sectorLabel(product.sectorKey, "ar")}`.toLowerCase().includes(normalizedQuery),
     );
   }, [all, query, sector]);
 
-  function updateSector(value: SectorKey | "all") {
+  function updateSector(value: SectorKey | "all" | "stocks") {
     const nextParams = new URLSearchParams(searchParams.toString());
     if (value === "all") nextParams.delete("sector");
     else nextParams.set("sector", value);
@@ -76,6 +78,7 @@ function ProductsContent() {
 
   const chips = [
     { id: "all" as const, label: t.store.all, Icon: Building2, count: all.length },
+    { id: "stocks" as const, label: t.nav.stocks, Icon: TrendingUp, count: all.filter(product => product.type !== "metal").length },
     ...SECTORS.map(group => ({
       id: group.id,
       label: lang === "ar" ? group.labelAr : group.labelEn,
@@ -133,7 +136,7 @@ function ProductsContent() {
             <div className="flex flex-wrap gap-2">
               {chips.map(({ id, label, Icon, count }) => {
                 const selected = sector === id;
-                const accessibleCount = id === "all" ? `${count} ${lang === "ar" ? "عنصر" : "items"}` : formatCount(count, all.find(product => product.sectorKey === id)?.type === "metal" ? "metal" : "company");
+                const accessibleCount = id === "all" ? `${count} ${lang === "ar" ? "عنصر" : "items"}` : id === "stocks" ? formatCount(count, "company") : formatCount(count, all.find(product => product.sectorKey === id)?.type === "metal" ? "metal" : "company");
                 return (
                   <button
                     key={id}

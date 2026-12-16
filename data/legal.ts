@@ -6,7 +6,7 @@
  * codes, third-party prices, the fixed 0.750 KWD service fee, MongoDB storage).
  * A Kuwaiti lawyer must review them before launch. Items the owner must
  * confirm are marked "to be confirmed" below and in the page footer block:
- *   - the contact email (LEGAL_CONTACT_EMAIL is a placeholder)
+ *   - the contact email (LEGAL_CONTACT_EMAIL is set to sahmiapp@gmail.com)
  *   - the legal entity name and commercial licence details
  *   - the refund rules (time limits, which costs are kept, how refunds are paid)
  *   - how redeemed shares are held and whether they can be transferred out
@@ -28,8 +28,8 @@ export type LegalDoc = {
   sections: LegalSection[];
 };
 
-/** Placeholder until the owner confirms a public support address. */
-export const LEGAL_CONTACT_EMAIL = "contact@sahmi.kw";
+/** Public support address, confirmed by the owner. */
+export const LEGAL_CONTACT_EMAIL = "sahmiapp@gmail.com";
 
 export const LEGAL_LAST_UPDATED = { en: "14 December 2026", ar: "14 ديسمبر 2026" } as const;
 

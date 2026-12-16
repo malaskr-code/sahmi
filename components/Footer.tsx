@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { Mail, Phone } from "lucide-react";
+import { Mail } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { ExchangeRateAttribution } from "@/components/ExchangeRateAttribution";
 
@@ -33,7 +33,7 @@ export function Footer() {
     setSent(false);
     setError(false);
     try {
-      const response = await fetch("https://formsubmit.co/ajax/mo.alaskrr@gmail.com", {
+      const response = await fetch("https://formsubmit.co/ajax/sahmiapp@gmail.com", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
@@ -76,20 +76,12 @@ export function Footer() {
             </p>
             <div className="flex flex-col gap-4 text-sm">
               <a
-                href="tel:+96599999999"
-                dir="ltr"
-                className="flex w-fit items-center gap-3 hover:text-[var(--gold-dark)]"
-              >
-                <Phone size={17} aria-hidden="true" className="text-[var(--gold-dark)]" />
-                <span>+965 9999 9999</span>
-              </a>
-              <a
-                href="mailto:mo.alaskrr@gmail.com"
+                href="mailto:sahmiapp@gmail.com"
                 dir="ltr"
                 className="flex w-fit items-center gap-3 hover:text-[var(--gold-dark)]"
               >
                 <Mail size={17} aria-hidden="true" className="text-[var(--gold-dark)]" />
-                <span>mo.alaskrr@gmail.com</span>
+                <span>sahmiapp@gmail.com</span>
               </a>
             </div>
             <form onSubmit={submitContact} className="mt-6 grid gap-3" dir={lang === "ar" ? "rtl" : "ltr"}>

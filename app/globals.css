@@ -30,6 +30,14 @@ footer .page-shell{padding-top:64px;padding-bottom:48px}
 .home-hero{padding-top:32px}
 .home-section{padding-block:64px}
 @media(min-width:768px){.home-hero{padding-top:48px}.home-section{padding-block:96px}}
+/* Home "how it works": on phones a toggle sits right under the hero and the steps fold open in place */
+@media(max-width:767px){
+  .home-steps{padding-top:16px;padding-bottom:48px}
+  .home-steps-panel{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .3s cubic-bezier(.2,.8,.2,1),opacity .2s ease,visibility 0s linear .3s}
+  .home-steps-panel[data-open]{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows .3s cubic-bezier(.2,.8,.2,1),opacity .3s ease .05s,visibility 0s}
+}
+@media(max-width:767px) and (prefers-reduced-motion:reduce){.home-steps-panel,.home-steps-panel[data-open]{transition:none}}
+
 @keyframes sahmi-login-prompt-overlay{from{opacity:0}to{opacity:1}}
 @keyframes sahmi-login-prompt-sheet{from{opacity:.8;transform:translateY(100%)}to{opacity:1;transform:translateY(0)}}
 @keyframes sahmi-login-prompt-card{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
