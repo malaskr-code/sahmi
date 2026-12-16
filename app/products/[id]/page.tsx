@@ -287,6 +287,7 @@ export default function ProductDetailPage() {
           <p className="mt-3 text-xs leading-5 text-[var(--muted)]">{t.product.feeNote}</p>
           {addError && <p className="mt-4 text-sm text-[var(--red)]" role="alert">{addError}</p>}
           {added && <p className="mt-4 text-sm text-[var(--green)]" role="status">{t.product.added}</p>}
+          {!hasPickedAmount && <p className="mt-4 text-sm font-semibold text-[var(--gold-dark)]" role="status">{t.product.pickFirst}</p>}
           <div ref={inlineActionsRef} className="mt-5 grid gap-3 sm:grid-cols-2">
             <button
               type="button"
@@ -315,8 +316,10 @@ export default function ProductDetailPage() {
       >
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold text-[var(--muted)]">{t.product.total}</p>
-            <p className="truncate text-lg font-bold">{currency(total)}</p>
+            {hasPickedAmount ? <>
+              <p className="text-[11px] font-semibold text-[var(--muted)]">{t.product.total}</p>
+              <p className="truncate text-lg font-bold">{currency(total)}</p>
+            </> : <p className="text-sm font-semibold leading-5 text-[var(--gold-dark)]">{t.product.pickFirst}</p>}
           </div>
           <button
             type="button"

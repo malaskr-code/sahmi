@@ -20,6 +20,12 @@ const logosByTicker: Record<string, { src: string; background: string }> = {
   KRE: { src: "/company-logos/kuwait-real-estate.png", background: "#ffffff" },
   SRE: { src: "/company-logos/salhia.png", background: "#ffffff" },
   MEZZAN: { src: "/company-logos/mezzan.png", background: "#ffffff" },
+  STC: { src: "/company-logos/stc-kuwait.png", background: "#ffffff" },
+  BPCC: { src: "/company-logos/boubyan-petrochemical.png", background: "#ffffff" },
+  JAZEERA: { src: "/company-logos/jazeera-airways.png", background: "#014892" },
+  NRE: { src: "/company-logos/national-real-estate.png", background: "#0f2944" },
+  GINS: { src: "/company-logos/gig.png", background: "#ffffff" },
+  ALG: { src: "/company-logos/alghanim-automotive.png", background: "#ffffff" },
   XAU: { src: "/metals/gold.svg", background: "#f4ecda" },
   XAG: { src: "/metals/silver.svg", background: "#e8edf1" },
 };
