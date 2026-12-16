@@ -5,6 +5,7 @@ const contactMessageSchema = new Schema({
   email: { type: String, required: true, trim: true, maxlength: 254 },
   message: { type: String, required: true, trim: true, maxlength: 2000 },
   read: { type: Boolean, default: false },
+  repliedAt: { type: Date, default: null },
   createdAt: { type: Date, default: Date.now },
   // Keyed hash of the sender's IP, only used to rate limit the public form; the raw IP is never stored.
   ipHash: { type: String, maxlength: 64 },

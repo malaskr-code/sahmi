@@ -10,11 +10,15 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type { AdminOverviewData } from "@/lib/admin-types";
+import type { AdminOverviewData, PurgeTestDataResult } from "@/lib/admin-types";
 import {
   AdminError,
   AdminLoading,
+  AdminNotice,
+  adminButtonClass,
   adminGet,
+  adminInputClass,
+  adminSend,
   formatAdminDay,
   formatAdminKwd,
   formatAdminNumber,
@@ -144,6 +148,69 @@ export function AdminOverview() {
             )}
         </article>
       </section>
+
+      <DangerZone onPurged={() => void adminGet<AdminOverviewData>("/api/admin?view=overview").then(setData).catch(() => undefined)} />
     </div>
+  );
+}
+
+function DangerZone({ onPurged }: { onPurged: () => void }) {
+  const { lang, copy } = useAdminCopy();
+  const [confirm, setConfirm] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [deleted, setDeleted] = useState<PurgeTestDataResult["deleted"]>();
+  const [error, setError] = useState<string>();
+
+  async function purge() {
+    setBusy(true);
+    setError(undefined);
+    setDeleted(undefined);
+    try {
+      setDeleted((await adminSend<PurgeTestDataResult>("PATCH", { action: "purgeTestData", confirm })).deleted);
+      setConfirm("");
+      onPurged();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "serverError");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section aria-labelledby="admin-danger-zone" className="rounded-2xl border-2 border-red-500/70 bg-[var(--surface)] p-4 sm:p-5">
+      <h2 id="admin-danger-zone" className="text-base font-semibold text-red-700 dark:text-red-300">{copy.overview.dangerTitle}</h2>
+      <p className="mt-2 text-sm leading-6 text-[var(--ink)]">{copy.overview.dangerDeletes}</p>
+      <p className="mt-1 text-sm leading-6 text-[var(--muted)]">{copy.overview.dangerKeeps}</p>
+      <p className="mt-1 text-sm font-semibold text-red-700 dark:text-red-300">{copy.overview.dangerWarning}</p>
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-end">
+        <label className="block flex-1 text-sm text-[var(--muted)]">
+          {copy.overview.dangerPrompt}
+          <input
+            value={confirm}
+            onChange={event => setConfirm(event.target.value)}
+            dir="ltr"
+            autoComplete="off"
+            spellCheck={false}
+            className={`${adminInputClass} mt-1`}
+          />
+        </label>
+        <button
+          type="button"
+          disabled={confirm !== "DELETE" || busy}
+          onClick={() => void purge()}
+          className={adminButtonClass.replace("bg-[var(--gold-dark)]", "bg-red-600")}
+        >
+          {busy ? copy.overview.dangerDeleting : copy.overview.dangerButton}
+        </button>
+      </div>
+      {deleted && (
+        <div className="mt-3">
+          <AdminNotice>
+            {Object.entries(deleted).reduce<string>((text, [key, count]) => text.replace(`{${key}}`, formatAdminNumber(count, lang)), copy.overview.dangerDone)}
+          </AdminNotice>
+        </div>
+      )}
+      {error && <div className="mt-3"><AdminNotice tone="error">{copy.errors[error as keyof typeof copy.errors] ?? copy.errors.serverError}</AdminNotice></div>}
+    </section>
   );
 }

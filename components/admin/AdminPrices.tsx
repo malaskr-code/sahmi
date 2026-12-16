@@ -82,7 +82,8 @@ export function AdminPrices() {
   if (loading && !data) return <AdminLoading />;
   if (error && !data) return <AdminError error={error} onRetry={() => setReload(value => value + 1)} />;
 
-  const percentage = data ? Math.min(100, Math.max(0, data.callsThisMonth / Math.max(1, data.monthlyLimit) * 100)) : 0;
+  const percentage = data ? Math.min(100, Math.max(0, data.callsUsed / Math.max(1, data.callLimit) * 100)) : 0;
+  const callsLabel = data?.limitPeriod === "month" ? copy.prices.callsMonth : copy.prices.calls;
 
   return (
     <div className="space-y-4">
@@ -108,19 +109,22 @@ export function AdminPrices() {
             </article>
             <article className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:col-span-2">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="text-sm font-medium text-[var(--ink)]">{copy.prices.calls}</p>
-                <p className="text-sm text-[var(--muted)]">{formatAdminNumber(data.callsThisMonth, lang)} / {formatAdminNumber(data.monthlyLimit, lang)} · {copy.prices.limit}</p>
+                <p className="text-sm font-medium text-[var(--ink)]">{callsLabel}</p>
+                <p className="text-sm text-[var(--muted)]">{formatAdminNumber(data.callsUsed, lang)} / {formatAdminNumber(data.callLimit, lang)} {data.limitPeriod === "month" ? copy.prices.limitMonth : copy.prices.limitTotal}</p>
               </div>
               <div
                 className="mt-3 h-3 overflow-hidden rounded-full bg-[var(--surface-muted)]"
                 role="progressbar"
-                aria-label={copy.prices.calls}
+                aria-label={callsLabel}
                 aria-valuemin={0}
-                aria-valuemax={data.monthlyLimit}
-                aria-valuenow={Math.min(data.callsThisMonth, data.monthlyLimit)}
+                aria-valuemax={data.callLimit}
+                aria-valuenow={Math.min(data.callsUsed, data.callLimit)}
               >
-                <div className="h-full rounded-full bg-[var(--gold-dark)] transition-[width]" style={{ width: `${percentage}%` }} />
+                <div className={`h-full rounded-full transition-[width] ${percentage >= 100 ? "bg-red-600" : "bg-[var(--gold-dark)]"}`} style={{ width: `${percentage}%` }} />
               </div>
+              {percentage >= 100
+                ? <p role="alert" className="mt-3 text-sm font-semibold text-red-700 dark:text-red-300">{copy.prices.atLimit}</p>
+                : percentage >= 80 && <p className="mt-3 text-sm font-semibold text-[var(--gold-dark)]">{copy.prices.nearLimit}</p>}
               <p className="mt-3 text-xs text-[var(--muted)]">{copy.prices.activeCompanies}: {formatAdminNumber(data.activeCompanies, lang)}</p>
               <p className="mt-2 text-xs leading-5 text-[var(--muted)]">{copy.prices.trackingNote}</p>
             </article>

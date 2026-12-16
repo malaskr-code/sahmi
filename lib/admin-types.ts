@@ -75,6 +75,7 @@ export type AdminMessageRow = {
   email: string;
   message: string;
   read: boolean;
+  repliedAt: string | null;
   createdAt: string;
 };
 
@@ -105,7 +106,12 @@ export type AdminPricesData = {
   lastUpdatedAt: string | null;
   metalLastUpdatedAt: string | null;
   marketStatus: "open" | "closed";
-  callsThisMonth: number;
-  monthlyLimit: number;
+  callsUsed: number;
+  callLimit: number;
+  limitPeriod: "total" | "month";
   activeCompanies: number;
+};
+
+export type PurgeTestDataResult = {
+  deleted: { gifts: number; orders: number; transactions: number; holdings: number; notifications: number; messages: number };
 };

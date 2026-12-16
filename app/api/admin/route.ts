@@ -9,6 +9,7 @@ import {
   getAdminOverview,
   getAdminPrices,
   getAdminUsers,
+  purgeTestData,
 } from "@/lib/admin-data";
 import { connectDB } from "@/lib/db";
 import ContactMessage from "@/models/ContactMessage";
@@ -134,6 +135,18 @@ export async function PATCH(request: Request) {
       if (!mongoose.isValidObjectId(id) || typeof body.disabled !== "boolean") return json({ error: "invalidUser" }, 400);
       if (new mongoose.Types.ObjectId(id).toString() === user.id) return json({ error: "selfDisable" }, 400);
       const updated = await User.findByIdAndUpdate(id, { $set: { disabled: body.disabled } }, { new: true }).select("_id").lean();
+      return updated ? json({ ok: true }) : json({ error: "notFound" }, 404);
+    }
+
+    if (body.action === "purgeTestData") {
+      if (body.confirm !== "DELETE") return json({ error: "confirmRequired" }, 400);
+      return json(await purgeTestData());
+    }
+
+    if (body.action === "setMessageReplied") {
+      const id = typeof body.id === "string" ? body.id : "";
+      if (!mongoose.isValidObjectId(id)) return json({ error: "invalidMessage" }, 400);
+      const updated = await ContactMessage.findByIdAndUpdate(id, { $set: { repliedAt: new Date(), read: true } }, { new: true }).select("_id").lean();
       return updated ? json({ ok: true }) : json({ error: "notFound" }, 404);
     }
 

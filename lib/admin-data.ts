@@ -3,6 +3,8 @@ import ApiCallLog from "@/models/ApiCallLog";
 import ContactMessage from "@/models/ContactMessage";
 import MetalPrice from "@/models/MetalPrice";
 import Gift from "@/models/Gift";
+import Holding from "@/models/Holding";
+import Notification from "@/models/Notification";
 import Order from "@/models/Order";
 import Product from "@/models/Product";
 import Transaction from "@/models/Transaction";
@@ -19,6 +21,7 @@ import type {
   AdminPaymentMethod,
   AdminPricesData,
   AdminUserRow,
+  PurgeTestDataResult,
 } from "@/lib/admin-types";
 
 const PAGE_SIZE = 20;
@@ -196,18 +199,22 @@ function currentMarketStatus(now: Date): "open" | "closed" {
   return isMarketOpen(now) ? "open" : "closed";
 }
 
-function monthlyLimit() {
+// oanor's free plan is 50 calls in total (not per month); STOCK_API_MONTHLY_LIMIT keeps its old name for compatibility.
+export function oanorCallLimit() {
   const configured = Number(process.env.STOCK_API_MONTHLY_LIMIT);
-  return Number.isSafeInteger(configured) && configured > 0 ? configured : 1650;
+  const period: "total" | "month" = process.env.STOCK_API_LIMIT_PERIOD === "month" ? "month" : "total";
+  return { limit: Number.isSafeInteger(configured) && configured > 0 ? configured : 50, period };
 }
 
 export async function getAdminPrices(): Promise<AdminPricesData> {
   const now = new Date();
-  const monthKey = `${kuwaitDateKey(now).slice(0, 7)}-01T00:00:00+03:00`;
-  const monthStart = new Date(monthKey);
-  const [products, callsThisMonth, latestMetal] = await Promise.all([
+  const { limit, period } = oanorCallLimit();
+  const callFilter = period === "month"
+    ? { provider: "oanor", calledAt: { $gte: new Date(`${kuwaitDateKey(now).slice(0, 7)}-01T00:00:00+03:00`) } }
+    : { provider: "oanor" };
+  const [products, callsUsed, latestMetal] = await Promise.all([
     Product.find({}).select("priceUpdatedAt active").lean(),
-    ApiCallLog.countDocuments({ provider: "oanor", calledAt: { $gte: monthStart } }),
+    ApiCallLog.countDocuments(callFilter),
     MetalPrice.findOne({}).sort({ refreshedAt: -1 }).select("refreshedAt").lean(),
   ]);
   const latest = products.reduce<number | null>((latestTime, product) => {
@@ -219,10 +226,29 @@ export async function getAdminPrices(): Promise<AdminPricesData> {
     lastUpdatedAt: latest === null ? null : new Date(latest).toISOString(),
     metalLastUpdatedAt: latestMetal?.refreshedAt ? new Date(latestMetal.refreshedAt).toISOString() : null,
     marketStatus: currentMarketStatus(now),
-    callsThisMonth,
-    monthlyLimit: monthlyLimit(),
+    callsUsed,
+    callLimit: limit,
+    limitPeriod: period,
     activeCompanies: products.filter(product => product.active !== false).length,
   };
+}
+
+/**
+ * Deletes all gift, order, wallet, holding, notification and contact data, keeping users, products,
+ * prices and API logs. Wallet balances are summed from Transactions, so they read 0 afterwards.
+ */
+export async function purgeTestData(): Promise<PurgeTestDataResult> {
+  const deleted = {
+    gifts: (await Gift.deleteMany({})).deletedCount,
+    orders: (await Order.deleteMany({})).deletedCount,
+    transactions: (await Transaction.deleteMany({})).deletedCount,
+    holdings: (await Holding.deleteMany({})).deletedCount,
+    notifications: (await Notification.deleteMany({})).deletedCount,
+    messages: (await ContactMessage.deleteMany({})).deletedCount,
+  };
+  // walletRevision is only a concurrency counter for wallet writes; reset it with the wallet history.
+  await User.updateMany({}, { $set: { walletRevision: 0 } });
+  return { deleted };
 }
 
 type RawProduct = {
@@ -491,7 +517,7 @@ export async function getAdminUsers(pageValue: number, currentAdminId: string) {
 
 export async function getAdminMessages() {
   const [messages, unread] = await Promise.all([
-    ContactMessage.find({}).select("_id name email message read createdAt").sort({ createdAt: -1, _id: -1 }).limit(200).lean(),
+    ContactMessage.find({}).select("_id name email message read repliedAt createdAt").sort({ createdAt: -1, _id: -1 }).limit(200).lean(),
     ContactMessage.countDocuments({ read: false }),
   ]);
   const rows: AdminMessageRow[] = messages.map(message => ({
@@ -500,6 +526,7 @@ export async function getAdminMessages() {
     email: String(message.email),
     message: String(message.message),
     read: Boolean(message.read),
+    repliedAt: message.repliedAt ? new Date(message.repliedAt).toISOString() : null,
     createdAt: new Date(message.createdAt).toISOString(),
   }));
   return { messages: rows, unread };
