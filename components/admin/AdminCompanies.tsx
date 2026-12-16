@@ -10,6 +10,7 @@ import {
   AdminNotice,
   adminGet,
   adminInputClass,
+  adminButtonClass,
   adminSend,
   formatAdminKwd,
   useAdminCopy,
@@ -40,7 +41,8 @@ export function AdminCompanies() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string>();
-  const [notice, setNotice] = useState<{ key: string; tone: "success" | "error" }>();
+  const [notice, setNotice] = useState<{ key: string; tone: "success" | "error"; count?: number }>();
+  const [syncing, setSyncing] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -92,11 +94,27 @@ export function AdminCompanies() {
     }
   }
 
+  async function addNewCompanies() {
+    if (!window.confirm(copy.companies.syncConfirm)) return;
+    setSyncing(true);
+    setNotice(undefined);
+    try {
+      const result = await adminSend<{ inserted: number; total: number }>("POST", { action: "syncCatalog" });
+      setNotice({ key: "synced", tone: "success", count: result.inserted });
+      if (result.inserted) setReload(value => value + 1);
+    } catch (cause) {
+      setNotice({ key: cause instanceof Error ? cause.message : "serverError", tone: "error" });
+    } finally {
+      setSyncing(false);
+    }
+  }
+
   if (loading && !companies.length) return <AdminLoading />;
   if (error && !companies.length) return <AdminError error={error} onRetry={() => setReload(value => value + 1)} />;
 
   const noticeText = notice
-    ? notice.key === "saved" ? copy.companies.saved
+    ? notice.key === "synced" ? (notice.count ? copy.companies.syncAdded.replace("{count}", String(notice.count)) : copy.companies.syncNone)
+      : notice.key === "saved" ? copy.companies.saved
       : notice.key === "activated" ? copy.companies.activated
         : notice.key === "tickerTaken" ? copy.companies.tickerTaken
           : notice.key === "invalidCompany" ? copy.companies.invalid
@@ -116,7 +134,12 @@ export function AdminCompanies() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-semibold text-[var(--ink)]">{copy.companies.title}</h2>
-        <span className="text-sm text-[var(--muted)]">{companies.length}</span>
+        <div className="flex items-center gap-3">
+          <span className="text-sm text-[var(--muted)]">{companies.length}</span>
+          <button type="button" onClick={() => void addNewCompanies()} disabled={syncing} className={adminButtonClass}>
+            {syncing ? copy.companies.syncing : copy.companies.sync}
+          </button>
+        </div>
       </div>
       {notice && <AdminNotice tone={notice.tone}>{noticeText}</AdminNotice>}
       {error && <AdminError error={error} onRetry={() => setReload(value => value + 1)} />}

@@ -14,6 +14,7 @@ import Product from "@/models/Product";
 import User from "@/models/User";
 import { refreshPrices } from "@/lib/price-refresh";
 import { refreshMetalPrices } from "@/lib/metal-prices";
+import { syncCatalog } from "@/lib/catalog-sync";
 import { isSectorKey, sectorDefinition } from "@/data/sectors";
 
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -153,6 +154,7 @@ export async function POST(request: Request) {
       const result = await refreshMetalPrices();
       return json({ result, prices: await getAdminPrices() });
     }
+    if (body.action === "syncCatalog") return json(await syncCatalog());
     if (body.action !== "refreshPrices") return json({ error: "invalidAction" }, 400);
     const result = await refreshPrices();
     return json({ result, prices: await getAdminPrices() });

@@ -99,6 +99,11 @@ export const adminDashboardCopy = {
       invalid: "Check the company details and try again.",
       tickerTaken: "That ticker is already in use.",
       noCompanies: "No companies found.",
+      sync: "Add new companies",
+      syncing: "Adding…",
+      syncConfirm: "Add any catalog companies that are not in the store yet? Existing companies are not changed.",
+      syncAdded: "{count} companies added.",
+      syncNone: "No new companies.",
     },
     prices: {
       title: "Prices",
@@ -278,6 +283,11 @@ export const adminDashboardCopy = {
       invalid: "تحقق من بيانات الشركة وحاول مرة أخرى.",
       tickerTaken: "رمز التداول مستخدم بالفعل.",
       noCompanies: "لا توجد شركات.",
+      sync: "إضافة الشركات الجديدة",
+      syncing: "جارٍ الإضافة…",
+      syncConfirm: "هل تريد إضافة شركات القائمة غير الموجودة في المتجر بعد؟ لن تتغير الشركات الحالية.",
+      syncAdded: "تمت إضافة {count} شركة.",
+      syncNone: "لا توجد شركات جديدة.",
     },
     prices: {
       title: "الأسعار",

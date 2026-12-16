@@ -4,7 +4,7 @@ import Product from "../models/Product";
 import PriceRefresh from "../models/PriceRefresh";
 import { refreshPrices } from "../lib/price-refresh";
 import { PRICE_REFRESH_MS } from "../lib/quotes";
-import { seedProducts } from "../scripts/seed-data";
+import { seedProducts } from "../data/catalog";
 
 const stockProducts = seedProducts.filter(product => product.type !== "metal");
 
@@ -15,7 +15,7 @@ test("fresh products do not call the quote API or acquire a lease", async () => 
   finally { mock.restoreAll(); }
 });
 
-test("concurrent readers refresh all 12 symbols in one request and save one batch", async () => {
+test("concurrent readers refresh every stock ticker with one screener request and save one batch", async () => {
   let leaseUpdate: Record<string, Date> | undefined;
   mock.method(Product, "findOne", () => ({ sort: () => ({ lean: async () => ({ priceUpdatedAt: null }) }) }));
   mock.method(Product, "find", () => ({ select: () => ({ lean: async () => stockProducts.map(p => ({ ticker: p.ticker, priceUpdatedAt: null })) }) }));
@@ -26,9 +26,11 @@ test("concurrent readers refresh all 12 symbols in one request and save one batc
   });
   const writes = mock.method(Product, "bulkWrite", async () => ({}));
   const fetchMock = mock.method(globalThis, "fetch", async (url: URL | RequestInfo) => {
-    assert.deepEqual(new URL(String(url)).searchParams.get("symbols")?.split(","), stockProducts.map(p => p.ticker));
-    return Response.json({ success: true, data: { quotes: stockProducts.map(p => ({
-      symbol: p.ticker, last: 759, change_pct: 0, currency: "KWF",
+    const requested = new URL(String(url));
+    assert.equal(requested.pathname, "/kuwait-stock-api/v1/screener");
+    assert.equal(requested.searchParams.get("limit"), "100");
+    return Response.json({ success: true, data: { results: stockProducts.map(p => ({
+      symbol: p.ticker, ticker: `KSE:${p.ticker}`, last: 759, change_pct: 0, currency: "KWF",
     })) } });
   });
   try {
@@ -36,7 +38,8 @@ test("concurrent readers refresh all 12 symbols in one request and save one batc
     await Promise.all(Array.from({ length: 20 }, () => refreshPrices()));
     assert.equal(fetchMock.mock.callCount(), 1);
     assert.equal(writes.mock.callCount(), 1);
-    assert.equal((writes.mock.calls[0].arguments[0] as unknown[]).length, 12);
+    assert.ok(stockProducts.length > 20, "more tickers than the old 20-symbol quote limit");
+    assert.equal((writes.mock.calls[0].arguments[0] as unknown[]).length, stockProducts.length);
     assert.ok(leaseUpdate!.nextAttemptAt.getTime() >= before + PRICE_REFRESH_MS);
   } finally { mock.restoreAll(); }
 });

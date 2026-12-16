@@ -1,5 +1,5 @@
 // Verified against oanor's Kuwait screener. Prices are starting values in KWD.
-// Runtime pages never import this file.
+// Used by scripts/seed.ts and the admin "Add new companies" action (lib/catalog-sync.ts).
 export const seedProducts = [
  {slug:"kfh",ticker:"KFH",name:"Kuwait Finance House",nameAr:"بيت التمويل الكويتي",category:"Banking",categoryAr:"الخدمات المصرفية",sectorKey:"banks",description:"A leading Islamic banking group rooted in Kuwait.",descriptionAr:"مجموعة مصرفية إسلامية رائدة تنطلق من الكويت.",price:0.842,change:0.74,logoBg:"#ffffff"},
  {slug:"nbk",ticker:"NBK",name:"National Bank of Kuwait",nameAr:"بنك الكويت الوطني",category:"Banking",categoryAr:"الخدمات المصرفية",sectorKey:"banks",description:"One of the region’s most established financial institutions.",descriptionAr:"إحدى أعرق المؤسسات المالية في المنطقة.",price:1.126,change:0.31,logoBg:"#f0f3fa"},
