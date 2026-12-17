@@ -57,7 +57,7 @@ export function Footer() {
   return (
     <footer className="mt-0 border-t border-[var(--line)] bg-[var(--soft)]/60">
       <div className="page-shell">
-        <div className="grid gap-10 md:grid-cols-[1.1fr_.9fr] md:gap-16">
+        <div className="grid gap-8 md:grid-cols-2 md:gap-12">
           <div>
             <div className="font-display text-[1.75rem] font-bold text-[var(--gold-dark)]">
               Sahmi <span className="arabic text-xl">سهمي</span>
@@ -65,23 +65,38 @@ export function Footer() {
             <p className="mt-3 max-w-md text-sm leading-6 text-[var(--muted)]">
               {t.footer.about}
             </p>
+          <div className="mt-6 text-xs leading-6 text-[var(--muted)]">
+            <div className="flex flex-col items-start gap-1">
+              <span>{t.footer.copyright}</span>
+              <nav aria-label={t.legal.nav} className="legal-footer-links">
+                <ul className="flex flex-wrap items-center">
+                  {(["terms", "privacy", "refunds"] as const).map((id, i) => (
+                    <li key={id} className="flex items-center">
+                      {i > 0 && <span aria-hidden="true" className="px-1.5 opacity-60">·</span>}
+                      <Link
+                        href={`/${id}`}
+                        className="inline-flex min-h-8 items-center underline-offset-4 transition-colors hover:text-[var(--gold-dark)] hover:underline focus-visible:text-[var(--gold-dark)] focus-visible:underline"
+                      >
+                        {t.legal[id]}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+              <ExchangeRateAttribution />
+            </div>
+          </div>
           </div>
 
-          <div className="md:justify-self-end">
-            <p className="mb-5 text-xs font-bold uppercase tracking-[.18em] text-[var(--gold-dark)]">
+          <div className="w-full md:max-w-md md:justify-self-end">
+            <p className="mb-3 flex flex-wrap items-center gap-x-2 text-xs font-bold uppercase tracking-[.18em] text-[var(--gold-dark)]">
               {t.footer.contact}
-            </p>
-            <div className="flex flex-col gap-4 text-sm">
-              <a
-                href="mailto:sahmiapp@gmail.com"
-                dir="ltr"
-                className="flex w-fit items-center gap-3 hover:text-[var(--gold-dark)]"
-              >
-                <Mail size={17} aria-hidden="true" className="text-[var(--gold-dark)]" />
-                <span>sahmiapp@gmail.com</span>
+              <span aria-hidden="true">·</span>
+              <a href="mailto:sahmiapp@gmail.com" dir="ltr" className="inline-flex items-center gap-1.5 normal-case tracking-normal hover:underline">
+                <Mail size={14} aria-hidden="true" />sahmiapp@gmail.com
               </a>
-            </div>
-            <form onSubmit={submitContact} className="mt-6 grid gap-3" dir={lang === "ar" ? "rtl" : "ltr"}>
+            </p>
+            <form onSubmit={submitContact} className="grid grid-cols-2 gap-2.5" dir={lang === "ar" ? "rtl" : "ltr"}>
               <input
                 type="text"
                 name="name"
@@ -118,7 +133,7 @@ export function Footer() {
                 required
                 minLength={10}
                 maxLength={1000}
-                rows={3}
+                rows={2}
                 placeholder={t.footer.message}
                 aria-label={t.footer.message}
                 value={form.message}
@@ -126,7 +141,7 @@ export function Footer() {
                   event.currentTarget.setCustomValidity("");
                   setForm(current => ({ ...current, message: event.target.value }));
                 }}
-                className="w-full resize-y rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--gold-dark)] focus:outline-none"
+                className="col-span-2 w-full resize-y rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--gold-dark)] focus:outline-none"
               />
               <input
                 type="text"
@@ -137,36 +152,15 @@ export function Footer() {
                 aria-hidden="true"
                 className="hidden"
               />
-              <button type="submit" disabled={sending} className="gold-button min-h-10 w-full justify-center disabled:cursor-wait disabled:opacity-60">
+              <button type="submit" disabled={sending} className="gold-button min-h-10 w-fit min-w-28 justify-center disabled:cursor-wait disabled:opacity-60">
                 {sending ? t.footer.sending : t.footer.send}
               </button>
-              {sent && <p role="status" className="text-xs text-[var(--green)]">{t.footer.sent}</p>}
-              {error && <p role="alert" className="text-xs text-[var(--red)]">{t.footer.sendError}</p>}
+              {sent && <p role="status" className="col-span-2 text-xs text-[var(--green)]">{t.footer.sent}</p>}
+              {error && <p role="alert" className="col-span-2 text-xs text-[var(--red)]">{t.footer.sendError}</p>}
             </form>
           </div>
         </div>
 
-        <div className="mt-8 border-t border-[var(--line)] pt-5 text-xs text-[var(--muted)]">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <span>{t.footer.copyright}</span>
-            <nav aria-label={t.legal.nav} className="legal-footer-links">
-              <ul className="flex flex-wrap items-center">
-                {(["terms", "privacy", "refunds"] as const).map((id, i) => (
-                  <li key={id} className="flex items-center">
-                    {i > 0 && <span aria-hidden="true" className="px-1.5 opacity-60">·</span>}
-                    <Link
-                      href={`/${id}`}
-                      className="inline-flex min-h-8 items-center underline-offset-4 transition-colors hover:text-[var(--gold-dark)] hover:underline focus-visible:text-[var(--gold-dark)] focus-visible:underline"
-                    >
-                      {t.legal[id]}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-            <ExchangeRateAttribution />
-          </div>
-        </div>
       </div>
     </footer>
   );

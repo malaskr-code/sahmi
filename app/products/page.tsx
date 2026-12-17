@@ -92,29 +92,26 @@ function ProductsContent() {
     })),
   ];
   const selectedChip = chips.find(chip => chip.id === sector) ?? chips[0];
-  const matchedCompanies = filtered.filter(product => product.type !== "metal").length;
-  const matchedMetals = filtered.filter(product => product.type === "metal").length;
   const formatCount = (count: number, kind: "company" | "metal") => kind === "company"
     ? lang === "ar" ? `${count} شركة` : `${count} ${count === 1 ? "company" : "companies"}`
     : lang === "ar" ? `${count} معادن` : `${count} ${count === 1 ? "metal" : "metals"}`;
-  const resultCount = `${formatCount(matchedCompanies, "company")} · ${formatCount(matchedMetals, "metal")}`;
   const categoryButtonText = sector === "all"
     ? t.store.chooseCategory
     : `${selectedChip.label} (${selectedChip.count})`;
 
   return (
     <div className="page-shell min-h-[60vh] pt-12 pb-16 md:pt-16 md:pb-24">
-      <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
-        <div>
-          <h1 className="font-display text-4xl font-semibold md:text-5xl">{t.store.title}</h1>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-[var(--muted)]">{t.store.subtitle}</p>
+      <header className="text-center">
+        <div className="flex items-center justify-center gap-4 md:gap-5">
+          <span aria-hidden="true" className="h-px w-12 bg-gradient-to-r from-transparent to-[var(--gold)] md:w-20" />
+          <h1 className="font-display text-4xl font-semibold md:text-6xl">{t.store.title}</h1>
+          <span aria-hidden="true" className="h-px w-12 bg-gradient-to-l from-transparent to-[var(--gold)] md:w-20" />
         </div>
-        <span className="pill">{resultCount}</span>
-      </div>
+        <p className="mx-auto mt-4 max-w-xl text-sm leading-6 text-[var(--muted)] md:text-base">{t.store.subtitle}</p>
+        <MarketStatus products={all} pills />
+      </header>
 
-      <MarketStatus products={all} stacked />
-
-      <div className="mt-7 grid grid-cols-1 gap-3 md:grid-cols-[auto_minmax(0,1fr)] md:items-start">
+      <div className="mt-10 grid grid-cols-1 gap-3 md:grid-cols-[auto_minmax(0,1fr)] md:items-start">
         <div ref={categoryMenuRef} className="relative w-full md:w-auto">
           <div className="flex min-h-12 w-full">
             <button
