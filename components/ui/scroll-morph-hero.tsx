@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { Gift } from "lucide-react";
+import { HERO_ARROW_EVENT } from "@/components/ui/HeroArrow";
 import type { Product } from "@/lib/product-types";
 import { companyLogoBgFor, companyLogoFor } from "@/lib/company-logos";
 
@@ -87,10 +88,12 @@ function GiftCardFace({
   card,
   lang,
   dark,
+  front = false,
 }: {
   card: StackCard;
   lang: "en" | "ar";
   dark: boolean;
+  front?: boolean;
 }) {
   const isArabic = lang === "ar";
   const companyName = (isArabic ? card.product.nameAr : card.product.name) || card.product.ticker;
@@ -100,6 +103,7 @@ function GiftCardFace({
   return (
     <div
       dir={isArabic ? "rtl" : "ltr"}
+      data-hero-face={front ? "" : undefined}
       className="flex h-full w-full flex-col rounded-2xl border border-[#C9A227] p-4 shadow-[0_18px_44px_rgba(27,42,68,0.22)] md:p-5"
       style={{ backgroundColor, color: textColor }}
     >
@@ -108,7 +112,7 @@ function GiftCardFace({
           <div className="font-display text-xl font-semibold leading-none">Sahmi</div>
           <div className="mt-1 text-[10px] leading-none">سهمي</div>
         </div>
-        <Gift size={18} strokeWidth={1.8} className="text-[#C9A227]" />
+        <Gift size={18} strokeWidth={1.8} className="text-[#C9A227]" data-hero-gift={front ? "" : undefined} />
       </div>
       <div className="flex min-h-0 flex-1 items-center gap-3 py-2">
         {card.product.image ? (
@@ -171,6 +175,14 @@ export default function ScrollMorphHero({ lang, dark }: ScrollMorphHeroProps) {
   const [stage, setStage] = useState<"idle" | "transition" | "fade-in">("idle");
   const [isHovered, setIsHovered] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
+  // The home hero arrow aims at the front card's gift box: hold the deck still while it flies
+  const [arrowPlaying, setArrowPlaying] = useState(false);
+
+  useEffect(() => {
+    const onArrow = (event: Event) => setArrowPlaying(Boolean((event as CustomEvent<{ playing: boolean }>).detail?.playing));
+    window.addEventListener(HERO_ARROW_EVENT, onArrow);
+    return () => window.removeEventListener(HERO_ARROW_EVENT, onArrow);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -200,7 +212,7 @@ export default function ScrollMorphHero({ lang, dark }: ScrollMorphHeroProps) {
   }, []);
 
   useEffect(() => {
-    if (!isVisible || isHovered || stage !== "idle") return;
+    if (!isVisible || isHovered || arrowPlaying || stage !== "idle") return;
 
     const duration = rotationRemaining.current ?? ROTATION_INTERVAL;
     const startedAt = performance.now();
@@ -217,7 +229,7 @@ export default function ScrollMorphHero({ lang, dark }: ScrollMorphHeroProps) {
         rotationRemaining.current = Math.max(0, duration - (performance.now() - startedAt));
       }
     };
-  }, [isHovered, isVisible, stage]);
+  }, [arrowPlaying, isHovered, isVisible, stage]);
 
   useEffect(() => {
     if (stage === "idle" || !isVisible) return;
@@ -288,7 +300,7 @@ export default function ScrollMorphHero({ lang, dark }: ScrollMorphHeroProps) {
             ? { duration: REDUCED_TRANSITION / 1000, ease: "easeInOut" as const }
             : { duration: FULL_TRANSITION / 1000, ease: [0.22, 0.7, 0.2, 1] as [number, number, number, number] };
           const frontName = (isArabic ? card.product.nameAr : card.product.name) || card.product.ticker;
-          const face = <GiftCardFace card={card} lang={lang} dark={dark} />;
+          const face = <GiftCardFace card={card} lang={lang} dark={dark} front={isFront && stage === "idle"} />;
 
           return (
             <motion.div

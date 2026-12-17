@@ -12,7 +12,7 @@ import { ViewTransition, useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
 import ScrollMorphHero from "@/components/ui/scroll-morph-hero";
 import { InteractiveHeadline } from "@/components/ui/InteractiveHeadline";
-import { HeroGrowthChart } from "@/components/ui/HeroGrowthChart";
+import { HeroArrow } from "@/components/ui/HeroArrow";
 
 const stepIcons = [Wallet, Gift, Heart];
 
@@ -36,8 +36,7 @@ export default function HomePage() {
     <div>
       <section className="page-shell home-hero">
         <div className="relative grid items-center gap-4 overflow-hidden rounded-[18px] border border-[var(--line)] bg-[var(--paper)] px-7 pb-8 pt-12 shadow-[var(--shadow)] md:min-h-[640px] md:grid-cols-[1fr_.85fr] md:gap-2 md:px-16 md:py-24">
-          <HeroGrowthChart />
-          <div className="relative z-10 max-w-[630px] fade-up">
+          <div data-hero-text className="relative z-10 max-w-[630px] fade-up">
             <InteractiveHeadline
               text={t.home.title}
               className="font-display max-w-[620px] text-5xl font-semibold leading-[1.08] tracking-[-.04em] md:text-[72px]"
@@ -53,6 +52,7 @@ export default function HomePage() {
           <div className="relative z-10 mx-auto mt-2 w-full max-w-[300px] md:mt-0 md:max-w-[480px]">
             <ScrollMorphHero lang={lang} dark={dark} />
           </div>
+          <HeroArrow />
         </div>
       </section>
 
