@@ -2,6 +2,7 @@ import mongoose, { Types, type ClientSession } from "mongoose";
 import Gift from "@/models/Gift";
 import Notification from "@/models/Notification";
 import Order from "@/models/Order";
+import Guest from "@/models/Guest";
 import Product from "@/models/Product";
 import Transaction from "@/models/Transaction";
 import User from "@/models/User";
@@ -372,6 +373,19 @@ export async function startTopupCheckout(user: CheckoutUser, amount: unknown, or
   return { orderId: String(order._id), ...checkout };
 }
 
+// Keeps one Guest row per phone (latest name, order count). Never blocks the order it follows.
+export async function recordGuest(guest: GuestDetails, at = new Date()) {
+  try {
+    await Guest.updateOne(
+      { phone: guest.phone },
+      { $set: { name: guest.name, lastOrderAt: at }, $inc: { orders: 1 }, $setOnInsert: { firstOrderAt: at } },
+      { upsert: true },
+    );
+  } catch (error) {
+    console.error("Guest record failed", error instanceof Error ? error.message : "unknown");
+  }
+}
+
 // Pass a signed-in user, or null with guest details (name, Kuwait phone, keyed IP hash) for a guest gift.
 export async function startGiftCheckout(
   user: CheckoutUser | null,
@@ -466,6 +480,7 @@ export async function startGiftCheckout(
     return { instant: false as const, orderId, cardFils };
   });
 
+  if (guest) await recordGuest(guest);
   const guestAccess = guestToken ? { guestToken: guestToken.token } : {};
   if (computed.instant) return { orderId: computed.orderId, result: computed.result, url: null, ...guestAccess };
   const checkout = await saveTapCharge(

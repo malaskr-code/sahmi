@@ -13,7 +13,7 @@ import { CompanyLogo } from "@/components/CompanyLogo";
 import { MarketStatus } from "@/components/MarketStatus";
 import { useCommerce, PageIntro, LoadingPanel, responseError } from "./shared";
 import { formatQuantity } from "@/lib/metal-units";
-import { normalizeKuwaitPhone } from "@/lib/auth-validation";
+import { GUEST_DETAILS_KEY, checkGuestDetails, parseStoredGuestDetails } from "@/lib/guest-details";
 
 type Mode = "wallet" | "card" | "demo";
 type QuoteItem = { productId: string; shares: number; unitPrice: number; subtotal: number };
@@ -47,6 +47,7 @@ export default function CheckoutClient({ buyNow, guest = false, loginHref = "/lo
   const inlineSubmitRef = useRef<HTMLButtonElement>(null);
   const [inlineSubmitVisible, setInlineSubmitVisible] = useState(false);
   const [guestChosen, setGuestChosen] = useState(false);
+  const [guestLoaded, setGuestLoaded] = useState(!guest);
   const [guestName, setGuestName] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
   const [guestError, setGuestError] = useState<{ name?: string; phone?: string }>({});
@@ -69,6 +70,15 @@ export default function CheckoutClient({ buyNow, guest = false, loginHref = "/lo
   }, []);
 
   useEffect(() => { if (!guest) void refreshWalletBalance(); }, [guest, refreshWalletBalance]);
+
+  // Details from the Buy now sheet skip the guest/login choice and prefill "Your details".
+  useEffect(() => {
+    if (!guest) return;
+    let stored = null;
+    try { stored = parseStoredGuestDetails(window.sessionStorage.getItem(GUEST_DETAILS_KEY)); } catch { /* storage blocked */ }
+    if (stored) { setGuestName(stored.name); setGuestPhone(stored.phone.replace(/^\+965/, "")); setGuestChosen(true); }
+    setGuestLoaded(true);
+  }, [guest]);
 
   useEffect(() => {
     if (buyNow) {
@@ -207,15 +217,14 @@ export default function CheckoutClient({ buyNow, guest = false, loginHref = "/lo
     }
     let guestDetails: { name: string; phone: string } | undefined;
     if (guest) {
-      const name = guestName.trim();
-      const phone = normalizeKuwaitPhone(guestPhone);
+      const { details, errors: invalid } = checkGuestDetails(guestName, guestPhone);
       const errors = {
-        ...(name.length < 2 ? { name: copy.checkout.guestInvalidName } : {}),
-        ...(!phone ? { phone: copy.checkout.guestInvalidPhone } : {}),
+        ...(invalid.name ? { name: copy.checkout.guestInvalidName } : {}),
+        ...(invalid.phone ? { phone: copy.checkout.guestInvalidPhone } : {}),
       };
       setGuestError(errors);
-      if (!phone || errors.name) { setSubmitError(errors.name ?? errors.phone ?? ""); return; }
-      guestDetails = { name, phone };
+      if (!details) { setSubmitError(errors.name ?? errors.phone ?? ""); return; }
+      guestDetails = details;
     }
     if (!recipientName.trim()) { setSubmitError(copy.checkout.invalidRecipient); return; }
     setPending(true);
@@ -240,6 +249,8 @@ export default function CheckoutClient({ buyNow, guest = false, loginHref = "/lo
         if (shouldRefresh) await refreshPriceAndQuote();
         throw new Error(responseError(copy, body, copy.checkout.error));
       }
+      // Shared booth devices: don't leave this buyer's details for the next visitor.
+      if (guest) try { window.sessionStorage.removeItem(GUEST_DETAILS_KEY); } catch { /* storage blocked */ }
       if (body?.url) { window.sessionStorage.setItem("sahmi-checkout-kind", "gift"); window.location.assign(body.url); return; }
       if (body?.successUrl) { router.push(body.successUrl); return; }
       throw new Error(copy.checkout.error);
@@ -254,6 +265,7 @@ export default function CheckoutClient({ buyNow, guest = false, loginHref = "/lo
   if (!lines.length) return <main className="page-shell min-h-[60vh] py-12 md:py-20"><div className="card mx-auto max-w-2xl p-8 text-center md:p-14"><span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--soft)] text-[var(--gold-dark)]"><WalletCards size={24}/></span><h1 className="font-display mt-5 text-3xl font-semibold">{copy.checkout.noGift}</h1><p className="mt-3 text-sm text-[var(--muted)]">{copy.checkout.noGift}</p><Link href="/products" className="gold-button mt-7">{copy.checkout.browse}<ArrowRight size={16}/></Link></div></main>;
   if (productLoading && !products.length) return <main className="page-shell py-12"><LoadingPanel text={copy.checkout.refreshing}/></main>;
 
+  if (!guestLoaded) return <main className="page-shell py-12"><LoadingPanel text={copy.checkout.refreshing}/></main>;
   if (guest && !guestChosen) return <main className="page-shell min-h-[60vh] py-12 md:py-20">
     <section className="card mx-auto max-w-xl p-6 text-center sm:p-10">
       <h1 className="font-display text-3xl font-semibold">{copy.checkout.guestChoiceTitle}</h1>

@@ -9,6 +9,7 @@ import Order from "@/models/Order";
 import Product from "@/models/Product";
 import Transaction from "@/models/Transaction";
 import User from "@/models/User";
+import Guest from "@/models/Guest";
 import { companyLogoBgFor, companyLogoFor } from "@/lib/company-logos";
 import { inferSectorKey, sectorDefinition } from "@/data/sectors";
 import { isMarketOpen } from "@/lib/market-hours";
@@ -77,6 +78,13 @@ function companyFor(product: {
   };
 }
 
+// Hostname only (e.g. cluster0.xxxx.mongodb.net): credentials, port, path and options are dropped.
+export function databaseHost(uri: string | undefined) {
+  if (!uri) return "";
+  const authority = uri.replace(/^mongodb(\+srv)?:\/\//, "").split(/[/?]/)[0];
+  return authority.slice(authority.lastIndexOf("@") + 1).split(",")[0].replace(/:\d+$/, "");
+}
+
 export async function getAdminOverview() {
   const now = new Date();
   const today = kuwaitDateKey(now);
@@ -88,9 +96,10 @@ export async function getAdminOverview() {
       [{ product: "$product", shares: "$shares" }],
     ],
   };
-  const [totalUsers, giftsSent, giftsRedeemed, giftsWaiting, shareTotals, finances, demoOrders, dailyRows, companyRows, themeRows] =
+  const [totalUsers, totalGuests, giftsSent, giftsRedeemed, giftsWaiting, shareTotals, finances, demoOrders, dailyRows, companyRows, themeRows] =
     await Promise.all([
       User.countDocuments({}),
+      Guest.countDocuments({}),
       Gift.countDocuments({}),
       Gift.countDocuments({ status: "redeemed" }),
       Gift.countDocuments({ status: "active" }),
@@ -147,6 +156,12 @@ export async function getAdminOverview() {
 
   return {
     totalUsers,
+    database: {
+      name: mongoose.connection.db?.databaseName ?? "",
+      host: databaseHost(process.env.MONGODB_URI),
+      users: totalUsers,
+      guests: totalGuests,
+    },
     giftsSent,
     giftsRedeemed,
     giftsWaiting,

@@ -11,11 +11,13 @@ import { ProductFeedback } from "@/components/ProductFeedback";
 import { CompanyLogo } from "@/components/CompanyLogo";
 import { sectorLabel } from "@/data/sectors";
 import { formatQuantity } from "@/lib/metal-units";
+import { useCheckoutGate } from "@/components/commerce/BuyNowSheet";
 
 export default function CartPage() {
   const { t, lang, gift, setGift, ready } = useStore();
   const { products, loading, error, retry } = useProducts();
   const currency = (amount: number) => formatKwd(amount, lang);
+  const checkoutGate = useCheckoutGate();
 
   if (!ready) return <div className="page-shell"><LogoPulse /></div>;
   if (!gift) {
@@ -95,8 +97,9 @@ export default function CartPage() {
           <div className="flex justify-between"><span className="text-[var(--muted)]">{t.cart.fee}</span><span>{currency(pricing.fee)}</span></div>
         </div>
         <div className="flex justify-between py-5 text-base font-bold"><span>{t.cart.total}</span><span>{currency(pricing.total)}</span></div>
-        <Link href="/checkout" className="gold-button w-full">{t.cart.checkout}<ArrowRight size={16}/></Link>
+        <button type="button" onClick={() => checkoutGate.start("/checkout")} className="gold-button w-full">{t.cart.checkout}<ArrowRight size={16}/></button>
       </aside>
     </div>
+    {checkoutGate.sheet}
   </main>;
 }

@@ -90,6 +90,7 @@ export type AdminManagementRow = {
 
 export type AdminOverviewData = {
   totalUsers: number;
+  database: { name: string; host: string; users: number; guests: number };
   giftsSent: number;
   giftsRedeemed: number;
   giftsWaiting: number;

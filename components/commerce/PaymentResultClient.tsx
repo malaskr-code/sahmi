@@ -2,11 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, CircleAlert, Copy, MessageCircle, RefreshCw } from "lucide-react";
+import { ArrowRight, Check, CircleAlert, RefreshCw } from "lucide-react";
 import { useCommerce, LoadingPanel, responseError } from "./shared";
 import type { GiftRecord } from "./shared";
 import { GiftDeliveryCard } from "./GiftDeliveryCard";
-import { ConfirmSwap, useConfirmPulse } from "@/components/ui/motion";
 
 type Result = {
   kind: "gift" | "topup";
@@ -22,7 +21,6 @@ export function SuccessClient({ tapId, orderId, guest = false }: { tapId: string
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState("");
-  const { confirmed: codeCopied, confirm: confirmCodeCopied, pulseProps: codeCopyPulse } = useConfirmPulse();
 
   const verify = useCallback(async () => {
     setChecking(true); setFailed(false); setError("");
@@ -44,19 +42,6 @@ export function SuccessClient({ tapId, orderId, guest = false }: { tapId: string
 
   useEffect(() => { void verify(); }, [verify, attempt]);
 
-  async function copyCode(code: string) {
-    try {
-      await navigator.clipboard.writeText(code);
-      confirmCodeCopied();
-    } catch { /* Clipboard blocked: the code stays visible to copy by hand */ }
-  }
-
-  function shareOnWhatsApp(code: string) {
-    const link = `${window.location.origin}/redeem/${encodeURIComponent(code)}`;
-    const text = copy.success.guestShareMessage.replace("{code}", code).replace("{link}", link);
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
-  }
-
   if (checking) {
     const verificationText = tapId ? copy.success.verifying : copy.success.verifyingGift;
     return <main className="page-shell min-h-[65vh] py-12 md:py-16"><LoadingPanel text={verificationText}/><p className="mx-auto mt-4 max-w-xl text-center text-sm text-[var(--muted)]">{verificationText}</p></main>;
@@ -75,21 +60,14 @@ export function SuccessClient({ tapId, orderId, guest = false }: { tapId: string
           <span className="text-sm text-[var(--muted)]">{copy.gifts.purchaseValue}</span>
           <span dir="ltr" className="font-semibold">{currency(result.gift.priceAtPurchase)}</span>
         </div>}
-        {guest && result?.kind === "gift" && result.gift && <div className="mx-auto mt-6 max-w-md rounded-xl border border-[var(--gold)] bg-[var(--gold)]/10 p-4 text-start">
-          <p className="text-sm font-semibold leading-6">{copy.success.guestNote}</p>
-          <p className="mt-3 text-xs text-[var(--muted)]">{copy.success.guestCode}</p>
-          <p dir="ltr" className="mt-1 break-all font-mono text-xl font-bold tracking-wider">{result.gift.code}</p>
-          <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-            <button type="button" onClick={() => shareOnWhatsApp(result.gift!.code)} className="gold-button flex-1"><MessageCircle size={16}/>{copy.gifts.share}</button>
-            <button type="button" {...codeCopyPulse} onClick={() => void copyCode(result.gift!.code)} className="outline-button flex-1"><ConfirmSwap confirmed={codeCopied} idle={<><Copy size={16}/>{copy.success.copyCode}</>} done={<><Check size={16}/>{copy.success.codeCopied}</>}/></button>
-          </div>
-          <p role="status" className="sr-only">{codeCopied ? copy.success.codeCopied : ""}</p>
-        </div>}
         {result && guest ? null : result ? <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
           <Link href={result.kind === "topup" ? "/wallet" : "/gifts"} className="gold-button">{result.kind === "topup" ? copy.success.showWallet : copy.success.showGift}<ArrowRight size={16}/></Link>
           {result.kind === "gift" && <Link href="/gifts" className="outline-button">{copy.success.viewCard}</Link>}
         </div> : <button type="button" onClick={() => setAttempt(value => value + 1)} className="gold-button mt-8"><RefreshCw size={15}/>{copy.success.retry}</button>}
-        {result?.kind === "gift" && result.gift && <div className="mt-10"><GiftDeliveryCard gift={result.gift} depth/></div>}
+        {result?.kind === "gift" && result.gift && <div className="mt-10">
+          {guest && <p className="mx-auto mb-4 max-w-md text-xs leading-5 text-[var(--muted)]">{copy.success.guestNote}</p>}
+          <GiftDeliveryCard gift={result.gift} depth/>
+        </div>}
       </div>
     </section>
   </main>;

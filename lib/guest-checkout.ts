@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { normalizeKuwaitPhone } from "@/lib/auth-validation";
+import { checkGuestDetails } from "@/lib/guest-details";
 
 // Booths share one public IP, so this is per hour per IP and generous on purpose.
 export const GUEST_CHECKOUT_LIMIT_PER_HOUR = 30;
@@ -11,10 +11,7 @@ export type GuestDetails = { name: string; phone: string };
 export function validateGuest(input: unknown): GuestDetails | null {
   if (!input || typeof input !== "object" || Array.isArray(input)) return null;
   const raw = input as Record<string, unknown>;
-  const name = typeof raw.name === "string" ? raw.name.trim().replace(/\s+/g, " ") : "";
-  const phone = normalizeKuwaitPhone(raw.phone);
-  if (name.length < 2 || name.length > 80 || !phone) return null;
-  return { name, phone };
+  return checkGuestDetails(raw.name, raw.phone).details;
 }
 
 // The token only lives in the guest's httpOnly cookie; the order stores its hash.

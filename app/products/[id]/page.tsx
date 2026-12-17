@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { ArrowLeft, Check, Minus, Plus } from "lucide-react";
 import { CARD_THEME_IDS, type CardThemeId } from "@/data/cardThemes";
 import { CardThemePreview } from "@/components/CardThemePreview";
@@ -15,10 +15,11 @@ import { CompanyLogo } from "@/components/CompanyLogo";
 import { useStore } from "@/lib/store";
 import { sectorLabel } from "@/data/sectors";
 import { formatQuantity } from "@/lib/metal-units";
+import { useCheckoutGate } from "@/components/commerce/BuyNowSheet";
 
 export default function ProductDetailPage() {
   const params = useParams<{ id: string }>();
-  const router = useRouter();
+  const checkoutGate = useCheckoutGate();
   const { product, loading, error, notFound, retry } = useProducts(params.id);
   const { t, lang, gift, setGift } = useStore();
   const [mode, setMode] = useState<"shares" | "budget">("shares");
@@ -96,7 +97,7 @@ export default function ProductDetailPage() {
   const buyNow = () => {
     if (!product || count <= 0 || !hasPickedAmount) return;
     const params = new URLSearchParams({ buyNow: product.id, shares: String(count), theme });
-    router.push(`/checkout?${params.toString()}`);
+    checkoutGate.start(`/checkout?${params.toString()}`);
   };
 
   if (loading || error || !product) {
@@ -328,6 +329,7 @@ export default function ProductDetailPage() {
           </button>
         </div>
       </div>
+      {checkoutGate.sheet}
     </div>
   );
 }

@@ -86,6 +86,16 @@ export function AdminOverview() {
         ))}
       </section>
 
+      <section aria-label={copy.overview.database} className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-4 py-3 text-sm">
+        <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span className="font-semibold text-[var(--ink)]">{copy.overview.database}</span>
+          <code dir="ltr" className="break-all text-[var(--ink)]">{data.database.name || "—"}</code>
+          <span dir="ltr" className="break-all text-[var(--muted)]">@ {data.database.host || "—"}</span>
+          <span className="text-[var(--muted)]">{copy.overview.databaseCounts.replace("{users}", formatAdminNumber(data.database.users, lang)).replace("{guests}", formatAdminNumber(data.database.guests, lang))}</span>
+        </p>
+        <p className="mt-1 text-xs leading-5 text-[var(--muted)]">{copy.overview.databaseHelp}</p>
+      </section>
+
       <section className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <article className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-5">
           <h2 className="mb-4 text-base font-semibold text-[var(--ink)]">{copy.overview.giftsPerDay}</h2>
