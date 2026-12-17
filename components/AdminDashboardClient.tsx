@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   UsersRound,
+  UserRound,
 } from "lucide-react";
 import type { AdminTab } from "@/lib/admin-types";
 import { AdminOverview } from "./admin/AdminOverview";
@@ -17,6 +18,7 @@ import { AdminOrders } from "./admin/AdminOrders";
 import { AdminCompanies } from "./admin/AdminCompanies";
 import { AdminPrices } from "./admin/AdminPrices";
 import { AdminUsers } from "./admin/AdminUsers";
+import { AdminGuests } from "./admin/AdminGuests";
 import { AdminMessages } from "./admin/AdminMessages";
 import { AdminAdmins } from "./admin/AdminAdmins";
 import { useAdminCopy } from "./admin/admin-ui";
@@ -27,6 +29,7 @@ const tabs: Array<{ id: Exclude<AdminTab, "admins">; icon: typeof LayoutDashboar
   { id: "companies", icon: Building2 },
   { id: "prices", icon: ChartColumnIncreasing },
   { id: "users", icon: UsersRound },
+  { id: "guests", icon: UserRound },
   { id: "messages", icon: Mail },
 ];
 
@@ -45,6 +48,7 @@ export function AdminDashboardClient({ isOwner, initialTab }: { isOwner: boolean
     companies: <AdminCompanies />,
     prices: <AdminPrices />,
     users: <AdminUsers />,
+    guests: <AdminGuests />,
     messages: <AdminMessages />,
     admins: <AdminAdmins />,
   }[active];

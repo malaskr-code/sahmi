@@ -2,7 +2,7 @@ export const adminDashboardCopy = {
   en: {
     title: "Admin dashboard",
     subtitle: "Manage Sahmi orders, companies, pricing, and accounts.",
-    tabs: { overview: "Overview", orders: "Orders", companies: "Companies", prices: "Prices", users: "Users", messages: "Messages", admins: "Admins" },
+    tabs: { overview: "Overview", orders: "Orders", companies: "Companies", prices: "Prices", users: "Users", guests: "Guests", messages: "Messages", admins: "Admins" },
     common: {
       loading: "Loading…",
       loadError: "Could not load this information.",
@@ -165,6 +165,15 @@ export const adminDashboardCopy = {
       self: "You cannot disable your own account.",
       noUsers: "No users found.",
     },
+    guests: {
+      title: "Guests",
+      name: "Name",
+      phone: "Phone",
+      orders: "Orders",
+      firstOrder: "First order",
+      lastOrder: "Last order",
+      noGuests: "No guests yet.",
+    },
     messages: {
       title: "Messages",
       unread: "unread",
@@ -218,7 +227,7 @@ export const adminDashboardCopy = {
   ar: {
     title: "لوحة الإدارة",
     subtitle: "إدارة الطلبات والشركات والأسعار والحسابات في سهمي.",
-    tabs: { overview: "نظرة عامة", orders: "الطلبات", companies: "الشركات", prices: "الأسعار", users: "المستخدمون", messages: "الرسائل", admins: "المشرفون" },
+    tabs: { overview: "نظرة عامة", orders: "الطلبات", companies: "الشركات", prices: "الأسعار", users: "المستخدمون", guests: "الضيوف", messages: "الرسائل", admins: "المشرفون" },
     common: {
       loading: "جارٍ التحميل…",
       loadError: "تعذر تحميل البيانات.",
@@ -380,6 +389,15 @@ export const adminDashboardCopy = {
       enable: "تفعيل الحساب",
       self: "لا يمكنك تعطيل حسابك.",
       noUsers: "لا يوجد مستخدمون.",
+    },
+    guests: {
+      title: "الضيوف",
+      name: "الاسم",
+      phone: "الهاتف",
+      orders: "الطلبات",
+      firstOrder: "أول طلب",
+      lastOrder: "آخر طلب",
+      noGuests: "لا يوجد ضيوف بعد.",
     },
     messages: {
       title: "الرسائل",

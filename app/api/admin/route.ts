@@ -9,6 +9,7 @@ import {
   getAdminOverview,
   getAdminPrices,
   getAdminUsers,
+  getAdminGuests,
   purgeTestData,
 } from "@/lib/admin-data";
 import { connectDB } from "@/lib/db";
@@ -83,6 +84,10 @@ export async function GET(request: Request) {
     if (view === "users") {
       const page = Number(search.get("page") ?? 1);
       return json(await getAdminUsers(Number.isFinite(page) ? page : 1, user.id));
+    }
+    if (view === "guests") {
+      const page = Number(search.get("page") ?? 1);
+      return json(await getAdminGuests(Number.isFinite(page) ? page : 1));
     }
     if (view === "messages") return json(await getAdminMessages());
     return json({ error: "invalidView" }, 400);

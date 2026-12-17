@@ -3,7 +3,7 @@ import { forbidden } from "next/navigation";
 import { isOwner, requireAdmin } from "@/lib/auth";
 import type { AdminTab } from "@/lib/admin-types";
 
-const ADMIN_TABS: AdminTab[] = ["overview", "orders", "companies", "prices", "users", "messages", "admins"];
+const ADMIN_TABS: AdminTab[] = ["overview", "orders", "companies", "prices", "users", "guests", "messages", "admins"];
 
 export default async function AdminPage({
   searchParams,

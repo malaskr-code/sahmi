@@ -15,6 +15,7 @@ import { inferSectorKey, sectorDefinition } from "@/data/sectors";
 import { isMarketOpen } from "@/lib/market-hours";
 import { decryptGiftCode, hashGiftCode, normalizeGiftCode } from "@/lib/gift-codes";
 import type {
+  AdminGuestRow,
   AdminCompany,
   AdminMessageRow,
   AdminOrderDetail,
@@ -483,6 +484,28 @@ export async function getAdminOrderDetail(id: string): Promise<AdminOrderDetail 
     priceAtPurchase: gift ? Number(gift.priceAtPurchase ?? 0) : null,
     redeemedAt: gift?.redeemedAt ? new Date(gift.redeemedAt).toISOString() : null,
   };
+}
+
+export async function getAdminGuests(pageValue: number) {
+  const requestedPage = Math.max(1, Math.floor(pageValue) || 1);
+  const total = await Guest.countDocuments({});
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const page = Math.min(requestedPage, pageCount);
+  const rows = await Guest.find({})
+    .select("_id name phone orders firstOrderAt lastOrderAt createdAt")
+    .sort({ lastOrderAt: -1, createdAt: -1, _id: -1 })
+    .skip((page - 1) * PAGE_SIZE)
+    .limit(PAGE_SIZE)
+    .lean<Array<{ _id: Types.ObjectId; name: string; phone: string; orders?: number; firstOrderAt?: Date; lastOrderAt?: Date; createdAt?: Date }>>();
+  const guests: AdminGuestRow[] = rows.map(guest => ({
+    id: String(guest._id),
+    name: guest.name,
+    phone: guest.phone,
+    orders: guest.orders ?? 0,
+    firstOrderAt: (guest.firstOrderAt ?? guest.createdAt)?.toISOString() ?? null,
+    lastOrderAt: guest.lastOrderAt?.toISOString() ?? null,
+  }));
+  return { guests, total, page, pageCount };
 }
 
 export async function getAdminUsers(pageValue: number, currentAdminId: string) {
