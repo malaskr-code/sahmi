@@ -6,7 +6,8 @@ import Product from "@/models/Product";
 import Transaction from "@/models/Transaction";
 import User from "@/models/User";
 import { CARD_THEME_IDS, type CardThemeId } from "@/data/cardThemes";
-import { SERVICE_FEE_FILS, filsToKwd, kwdToFils, parseTopupFils } from "@/lib/money";
+import { filsToKwd, kwdToFils, parseTopupFils, serviceFeeFils } from "@/lib/money";
+import { createGuestOrderToken, hashGuestOrderToken, type GuestDetails } from "@/lib/guest-checkout";
 import { createGiftCode, encryptGiftCode, hashGiftCode } from "@/lib/gift-codes";
 import { assertTapConfigured, createTapCharge, retrieveTapCharge, TapConfigurationError, type TapChargeResponse } from "@/lib/tap";
 import { readReservedWalletFils, readWalletFils } from "@/lib/wallet";
@@ -21,6 +22,9 @@ const PRICE_LOCK_MS = 10 * 60 * 1000;
 const MAX_PAYMENT_AMOUNT_FILS = 99_999_990;
 
 type PaymentMode = "wallet" | "card" | "demo";
+type CheckoutUser = { id: string; email: string; name?: string };
+// Quotes for guests are bound to this marker instead of a user id; guests can't use the wallet.
+const GUEST_QUOTE_OWNER = "guest";
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value && typeof value === "object" && !Array.isArray(value));
@@ -88,7 +92,7 @@ async function persistWalletTransactions(order: {
 
   const subtotalFils = order.items.reduce((sum, item) => sum + multiplyFilsByQuantity(sumKwdFils(item.price), item.shares), 0);
   const giftPaymentFils = Math.min(subtotalFils, paidFromWalletFils);
-  const feeFils = Math.min(SERVICE_FEE_FILS, Math.max(0, paidFromWalletFils - giftPaymentFils));
+  const feeFils = Math.min(sumKwdFils(order.fee), Math.max(0, paidFromWalletFils - giftPaymentFils));
   const transactions = [];
   if (giftPaymentFils) transactions.push({
     user: order.user,
@@ -111,7 +115,8 @@ async function persistWalletTransactions(order: {
 
 async function createGiftForOrder(order: {
   _id: Types.ObjectId;
-  user: Types.ObjectId;
+  user?: Types.ObjectId | null;
+  guest?: { name: string } | null;
   items: Array<{ product: Types.ObjectId; shares: number; price: number; occasion?: string; theme?: string }>;
   recipientName?: string;
   message?: string;
@@ -128,7 +133,8 @@ async function createGiftForOrder(order: {
   }));
   const gift = new Gift({
     order: order._id,
-    buyer: order.user,
+    buyer: order.user ?? null,
+    ...(order.guest ? { guestName: order.guest.name } : {}),
     items,
     // Retain first-item aliases and a gift-level total for older readers.
     product: item.product,
@@ -179,7 +185,7 @@ async function finalizePendingOrder(
   const order = await Order.findOne({ _id: orderId, status: "pending" }).session(session);
   if (!order) return null;
 
-  await lockWallet(String(order.user), session);
+  if (order.user) await lockWallet(String(order.user), session);
 
   if (order.type === "topup") {
     const cardChargeFils = options.cardChargeFils;
@@ -245,12 +251,13 @@ async function inMongoTransaction<T>(operation: (session: ClientSession) => Prom
   }
 }
 
-export async function prepareGiftPriceQuote(userId: string, input: unknown) {
+export async function prepareGiftPriceQuote(userId: string | null, input: unknown) {
   if (!isPlainRecord(input)) throw new PaymentError("invalidRequest");
   const items = getGiftItems(input);
   const payment = input.payment;
   if (
-    (payment !== "wallet" && payment !== "card" && payment !== "demo")
+    (payment !== "wallet" && payment !== "card" && payment !== "demo") ||
+    (userId === null && payment === "wallet")
   ) throw new PaymentError("invalidGift");
 
   const products = await Promise.all(items.map(item => findCheckoutProduct(item.productId, { refreshPrice: true })));
@@ -263,9 +270,10 @@ export async function prepareGiftPriceQuote(userId: string, input: unknown) {
     unitPriceFils: sumKwdFils(Number(products[index].price)),
   }));
   const subtotalFils = pricedItems.reduce((sum, item) => sum + multiplyFilsByQuantity(item.unitPriceFils, item.shares), 0);
-  const totalFils = subtotalFils + SERVICE_FEE_FILS;
+  const feeFils = serviceFeeFils(subtotalFils);
+  const totalFils = subtotalFils + feeFils;
   if (!Number.isSafeInteger(totalFils) || totalFils > MAX_PAYMENT_AMOUNT_FILS) throw new PaymentError("invalidAmount");
-  const [balanceFils, reservedFils] = payment === "demo"
+  const [balanceFils, reservedFils] = payment !== "wallet" || userId === null
     ? [0, 0]
     : await Promise.all([readWalletFils(userId), readReservedWalletFils(userId)]);
   const availableFils = Math.max(0, balanceFils - reservedFils);
@@ -273,7 +281,7 @@ export async function prepareGiftPriceQuote(userId: string, input: unknown) {
   const walletFils = payment === "wallet" ? totalFils : 0;
   const cardChargeFils = payment === "card" ? totalFils : 0;
   const issuedAt = Date.now();
-  const quoteToken = signPriceQuote({ userId, items: pricedItems, payment, walletFils, cardChargeFils, issuedAt });
+  const quoteToken = signPriceQuote({ userId: userId ?? GUEST_QUOTE_OWNER, items: pricedItems, payment, walletFils, cardChargeFils, issuedAt });
   return {
     quoteToken,
     quote: {
@@ -284,7 +292,7 @@ export async function prepareGiftPriceQuote(userId: string, input: unknown) {
         subtotal: filsToKwd(multiplyFilsByQuantity(item.unitPriceFils, item.shares)),
       })),
       subtotal: filsToKwd(subtotalFils),
-      fee: filsToKwd(SERVICE_FEE_FILS),
+      fee: filsToKwd(feeFils),
       wallet: filsToKwd(walletFils),
       card: payment === "demo" ? 0 : filsToKwd(totalFils - walletFils),
       total: filsToKwd(totalFils),
@@ -296,7 +304,7 @@ export async function prepareGiftPriceQuote(userId: string, input: unknown) {
 
 async function saveTapCharge(
   orderId: Types.ObjectId,
-  user: { id: string; email: string; name?: string },
+  customer: { user: CheckoutUser } | { guest: GuestDetails },
   amountFils: number,
   origin: string,
   description: string,
@@ -311,8 +319,9 @@ async function saveTapCharge(
     checkout = await createTapCharge({
       orderId: String(orderId),
       amountFils,
-      customerName: user.name || user.email.split("@")[0] || "Sahmi customer",
-      customerEmail: user.email,
+      ...("user" in customer
+        ? { customerName: customer.user.name || customer.user.email.split("@")[0] || "Sahmi customer", customerEmail: customer.user.email }
+        : { customerName: customer.guest.name, customerPhone: customer.guest.phone }),
       description,
       returnUrl: `${origin}/checkout/success?order_id=${encodeURIComponent(String(orderId))}`,
       webhookUrl: `${origin}/api/tap/webhook`,
@@ -325,14 +334,14 @@ async function saveTapCharge(
   }
   const expiresAt = new Date(Date.now() + CHECKOUT_RESERVATION_SECONDS * 1000);
   const saved = await Order.updateOne(
-    { _id: orderId, user: new Types.ObjectId(user.id), status: "pending" },
+    { _id: orderId, ...("user" in customer ? { user: new Types.ObjectId(customer.user.id) } : { guest: { $exists: true } }), status: "pending" },
     { $set: { tapChargeId: checkout.id, reservationExpiresAt: expiresAt } },
   );
   if (saved.matchedCount !== 1) throw new PaymentError("checkoutUnavailable", 409);
   return { url: checkout.url, tapId: checkout.id };
 }
 
-export async function startTopupCheckout(user: { id: string; email: string; name?: string }, amount: unknown, origin: string, langCode: "en" | "ar") {
+export async function startTopupCheckout(user: CheckoutUser, amount: unknown, origin: string, langCode: "en" | "ar") {
   const amountFils = parseTopupFils(amount);
   if (amountFils === null || amountFils > MAX_PAYMENT_AMOUNT_FILS) {
     if (typeof amount === "number" && amount >= 0 && amount < 1) throw new PaymentError("minimumTopup");
@@ -354,7 +363,7 @@ export async function startTopupCheckout(user: { id: string; email: string; name
   });
   const checkout = await saveTapCharge(
     order._id,
-    user,
+    { user },
     amountFils,
     origin,
     `${filsToKwd(amountFils).toFixed(3)} KWD wallet top-up.`,
@@ -363,10 +372,19 @@ export async function startTopupCheckout(user: { id: string; email: string; name
   return { orderId: String(order._id), ...checkout };
 }
 
-export async function startGiftCheckout(user: { id: string; email: string; name?: string }, input: unknown, origin: string, langCode: "en" | "ar") {
+// Pass a signed-in user, or null with guest details (name, Kuwait phone, keyed IP hash) for a guest gift.
+export async function startGiftCheckout(
+  user: CheckoutUser | null,
+  input: unknown,
+  origin: string,
+  langCode: "en" | "ar",
+  guest?: GuestDetails & { ipHash: string },
+) {
   const gift = getGiftInput(input);
+  if (!user && (!guest || gift.payment === "wallet")) throw new PaymentError("invalidGift");
+  const guestToken = user ? null : createGuestOrderToken();
   const priceQuote = verifyPriceQuote(gift.quoteToken, {
-    userId: user.id, items: gift.items, payment: gift.payment,
+    userId: user?.id ?? GUEST_QUOTE_OWNER, items: gift.items, payment: gift.payment,
   });
   if (!priceQuote) throw new PaymentError("priceQuoteExpired", 409);
   if (!process.env.CODE_SECRET) throw new PaymentError("checkoutUnavailable", 503);
@@ -380,7 +398,8 @@ export async function startGiftCheckout(user: { id: string; email: string; name?
     priceFils: priceQuote.items[index].unitPriceFils,
   }));
   const subtotalFils = orderItems.reduce((sum, item) => sum + multiplyFilsByQuantity(item.priceFils, item.shares), 0);
-  const totalFils = subtotalFils + SERVICE_FEE_FILS;
+  const feeFils = serviceFeeFils(subtotalFils);
+  const totalFils = subtotalFils + feeFils;
   const cardFilsFromQuote = totalFils - priceQuote.walletFils;
   const expectedWalletFils = gift.payment === "wallet" ? totalFils : 0;
   const expectedCardFils = gift.payment === "card" ? totalFils : 0;
@@ -398,7 +417,7 @@ export async function startGiftCheckout(user: { id: string; email: string; name?
   const priceLockExpiresAt = new Date(priceQuote.expiresAt);
   const computed = await inMongoTransaction(async session => {
     let walletFils = 0;
-    if (gift.payment === "wallet") {
+    if (gift.payment === "wallet" && user) {
       await lockWallet(user.id, session);
       const balanceFils = await readWalletFils(user.id, session);
       const reservedFils = await readReservedWalletFils(user.id, session, startedAt);
@@ -411,7 +430,9 @@ export async function startGiftCheckout(user: { id: string; email: string; name?
 
     const order = new Order({
       _id: orderId,
-      user: new Types.ObjectId(user.id),
+      ...(user
+        ? { user: new Types.ObjectId(user.id) }
+        : { guest: { name: guest!.name, phone: guest!.phone, ipHash: guest!.ipHash }, guestTokenHash: guestToken!.hash }),
       type: "gift",
       items: orderItems.map(item => ({
         product: item.product._id,
@@ -422,7 +443,7 @@ export async function startGiftCheckout(user: { id: string; email: string; name?
       })),
       recipientName: gift.recipientName,
       message: gift.message,
-      fee: filsToKwd(SERVICE_FEE_FILS),
+      fee: filsToKwd(feeFils),
       total: filsToKwd(totalFils),
       paidFromWallet: filsToKwd(walletFils),
       paidByCard: filsToKwd(cardFils),
@@ -445,10 +466,11 @@ export async function startGiftCheckout(user: { id: string; email: string; name?
     return { instant: false as const, orderId, cardFils };
   });
 
-  if (computed.instant) return { orderId: computed.orderId, result: computed.result, url: null };
+  const guestAccess = guestToken ? { guestToken: guestToken.token } : {};
+  if (computed.instant) return { orderId: computed.orderId, result: computed.result, url: null, ...guestAccess };
   const checkout = await saveTapCharge(
     computed.orderId,
-    user,
+    user ? { user } : { guest: guest! },
     computed.cardFils,
     origin,
     `Share gift from ${orderItems.map(item => String(item.product.name)).join(", ")}; the service fee is included.`,
@@ -458,6 +480,7 @@ export async function startGiftCheckout(user: { id: string; email: string; name?
     orderId: String(computed.orderId),
     url: checkout.url,
     tapId: checkout.tapId,
+    ...guestAccess,
     quote: {
       items: orderItems.map((item, index) => ({
         productId: gift.items[index].productId,
@@ -466,7 +489,7 @@ export async function startGiftCheckout(user: { id: string; email: string; name?
         subtotal: filsToKwd(multiplyFilsByQuantity(item.priceFils, item.shares)),
       })),
       subtotal: filsToKwd(subtotalFils),
-      fee: filsToKwd(SERVICE_FEE_FILS),
+      fee: filsToKwd(feeFils),
       wallet: filsToKwd(totalFils - computed.cardFils),
       card: filsToKwd(computed.cardFils),
       total: filsToKwd(totalFils),
@@ -480,7 +503,7 @@ const failedTapStatuses = new Set(["FAILED", "DECLINED", "ABANDONED", "CANCELLED
 
 async function finalizeTapCharge(order: {
   _id: Types.ObjectId;
-  user: Types.ObjectId;
+  user?: Types.ObjectId | null;
   type: "gift" | "topup";
   status: string;
   total: number;
@@ -504,7 +527,7 @@ async function finalizeTapCharge(order: {
   const expectedFils = sumKwdFils(order.type === "topup" ? order.total : order.paidByCard);
   if (chargeFils !== expectedFils || expectedFils < 100) throw new PaymentError("sessionInvalid", 409);
 
-  if (order.status === "paid") return getPaidOrderResult(orderId, String(order.user));
+  if (order.status === "paid") return getPaidOrderResult(orderId, order.user ? String(order.user) : null);
   if (order.status !== "pending") throw new PaymentError("sessionInvalid", 409);
   if (charge.status !== "CAPTURED") {
     if (typeof charge.status === "string" && failedTapStatuses.has(charge.status)) {
@@ -524,7 +547,7 @@ async function finalizeTapCharge(order: {
   } finally {
     await session.endSession();
   }
-  return getPaidOrderResult(orderId, String(order.user));
+  return getPaidOrderResult(orderId, order.user ? String(order.user) : null);
 }
 
 export async function completePaidTapOrder(tapId: string, userId: string, expectedOrderId?: string) {
@@ -536,7 +559,7 @@ export async function completePaidTapOrder(tapId: string, userId: string, expect
     user: userId,
     ...(expectedOrderId ? { _id: expectedOrderId } : {}),
   })
-    .select("_id user type status total paidByCard tapChargeId").lean();
+    .select("_id user guest type status total paidByCard tapChargeId").lean();
   if (!order) throw new PaymentError("sessionInvalid", 404);
   if (order.status === "paid") return getPaidOrderResult(String(order._id), userId);
   const charge = await retrieveTapCharge(tapId);
@@ -550,7 +573,7 @@ export async function processTapWebhookCharge(tapId: string) {
   const referencedOrderId = typeof charge.reference?.order === "string" ? charge.reference.order : "";
   if (!mongoose.isValidObjectId(referencedOrderId)) throw new PaymentError("sessionInvalid", 400);
   const order = await Order.findOne({ _id: referencedOrderId, tapChargeId: tapId })
-    .select("_id user type status total paidByCard tapChargeId").lean();
+    .select("_id user guest type status total paidByCard tapChargeId").lean();
   if (!order) throw new PaymentError("sessionInvalid", 404);
   try {
     await finalizeTapCharge(order, charge);
@@ -560,11 +583,13 @@ export async function processTapWebhookCharge(tapId: string) {
   }
 }
 
-async function getPaidOrderResult(orderId: string, userId: string) {
-  const order = await Order.findOne({ _id: orderId, user: userId, status: "paid" }).select("_id type").lean();
+// userId null means a guest order: the caller has already matched the guest's access token.
+async function getPaidOrderResult(orderId: string, userId: string | null) {
+  const owner = userId ? { user: userId } : { guest: { $exists: true } };
+  const order = await Order.findOne({ _id: orderId, ...owner, status: "paid" }).select("_id type").lean();
   if (!order) throw new PaymentError("sessionInvalid", 404);
   if (order.type === "topup") return { orderId, giftId: null, kind: "topup" as const };
-  const gift = await Gift.findOne({ order: order._id, buyer: userId }).select("_id").lean();
+  const gift = await Gift.findOne({ order: order._id, buyer: userId ? userId : null }).select("_id").lean();
   if (!gift) throw new PaymentError("sessionInvalid", 404);
   return { orderId, giftId: String(gift._id), kind: "gift" as const };
 }
@@ -583,4 +608,22 @@ export async function completeCheckoutOrder(orderId: string, userId: string) {
   if (!order) throw new PaymentError("sessionInvalid", 404);
   if (order.tapChargeId) return completePaidTapOrder(order.tapChargeId, userId, orderId);
   return completeWalletOnlyOrder(orderId, userId);
+}
+
+// Guests prove ownership with the token from their httpOnly cookie, never with the order id alone.
+export async function completeGuestCheckoutOrder(guestToken: string, orderId: string, tapId?: string) {
+  if (!mongoose.isValidObjectId(orderId) || (tapId !== undefined && (!tapId || tapId.length > 120))) {
+    throw new PaymentError("sessionInvalid", 400);
+  }
+  await connectDB();
+  const order = await Order.findOne({
+    _id: orderId,
+    guest: { $exists: true },
+    guestTokenHash: hashGuestOrderToken(guestToken),
+    ...(tapId ? { tapChargeId: tapId } : {}),
+  }).select("_id user guest type status total paidByCard tapChargeId").lean();
+  if (!order) throw new PaymentError("sessionInvalid", 404);
+  if (order.status === "paid" || !order.tapChargeId) return getPaidOrderResult(String(order._id), null);
+  const charge = await retrieveTapCharge(order.tapChargeId);
+  return finalizeTapCharge(order, charge);
 }

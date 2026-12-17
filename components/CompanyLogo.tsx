@@ -30,7 +30,7 @@ export function CompanyLogo({ src, name, logoBg, className }: CompanyLogoProps) 
           width={96}
           height={96}
           unoptimized
-          className="h-full w-full object-contain"
+          className="h-[68%] w-[68%] object-contain"
           onError={() => setFailedSrc(src)}
         />
       ) : (

@@ -5,6 +5,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "@/lib/store";
+import { SahmiWordmark } from "@/components/ui/SahmiWordmark";
+import { usePresence } from "@/components/ui/motion";
 import { accountCopy } from "@/data/account-copy";
 import { useAuth } from "@/lib/auth-client";
 import { ChevronDown, LogOut, Moon, Sun, ShoppingBag, UserRound } from "lucide-react";
@@ -15,6 +17,7 @@ function StoreDropdown({ mobile = false }: { mobile?: boolean }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [open, setOpen] = useState(false);
+  const menu = usePresence(open, 120);
   const rootRef = useRef<HTMLDivElement>(null);
   const requestedSector = searchParams.get("sector");
   const currentSector = pathname === "/products"
@@ -70,11 +73,12 @@ function StoreDropdown({ mobile = false }: { mobile?: boolean }) {
           className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
         />
       </button>
-      {open && (
+      {menu.mounted && (
         <div
+          data-closing={menu.closing ? "" : undefined}
           className={mobile
-            ? "mobile-nav-menu absolute inset-x-0 top-full z-50 mt-2 max-h-[70vh] overflow-y-auto rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-2 text-start shadow-[var(--shadow)]"
-            : "absolute start-0 top-full z-50 max-h-[70vh] min-w-60 overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--paper)] p-2 text-start shadow-[var(--shadow)]"}
+            ? "menu-pop menu-pop--end mobile-nav-menu absolute inset-x-0 top-full z-50 mt-2 max-h-[70vh] overflow-y-auto rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-2 text-start shadow-[var(--shadow)]"
+            : "menu-pop absolute start-0 top-full z-50 max-h-[70vh] min-w-60 overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--paper)] p-2 text-start shadow-[var(--shadow)]"}
           role="menu"
           aria-label={t.nav.store}
         >
@@ -122,6 +126,7 @@ function AccountMenu() {
   const router = useRouter();
   const copy = accountCopy[lang].nav;
   const [open, setOpen] = useState(false);
+  const accountMenu = usePresence(open, 120);
   const [pending, setPending] = useState(false);
   const [feedback, setFeedback] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -182,8 +187,8 @@ function AccountMenu() {
         <span className="hidden max-w-[112px] truncate text-sm font-semibold sm:inline">{user.name}</span>
         <ChevronDown size={14} aria-hidden="true" className={`hidden shrink-0 transition-transform sm:block ${open ? "rotate-180" : ""}`} />
       </button>
-      {open && (
-        <div className="absolute end-0 top-[calc(100%+10px)] z-50 w-56 max-w-[calc(100vw-36px)] overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--paper)] p-2 shadow-[var(--shadow)]" role="menu" aria-label={copy.account}>
+      {accountMenu.mounted && (
+        <div data-closing={accountMenu.closing ? "" : undefined} className="menu-pop menu-pop--end absolute end-0 top-[calc(100%+10px)] z-50 w-56 max-w-[calc(100vw-36px)] overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--paper)] p-2 shadow-[var(--shadow)]" role="menu" aria-label={copy.account}>
           <div className="border-b border-[var(--line)] px-3 py-2">
             <p className="truncate text-sm font-semibold">{user.name}</p>
             <p className="truncate text-xs text-[var(--muted)]">{user.email}</p>
@@ -215,8 +220,7 @@ export function Navbar() {
         <div className="flex min-h-[72px] items-center justify-between gap-2 sm:gap-3">
           <div className="flex min-w-0 shrink-0 items-center gap-5">
             <Link href="/" aria-label={`${t.nav.home} — Sahmi`} className="shrink-0 leading-none">
-              <span className="font-display text-[26px] font-bold tracking-tight text-[var(--gold-dark)]">Sahmi</span>
-              <span className="arabic mt-1 block text-center text-[12px] font-semibold text-[var(--ink)]">سهمي</span>
+              <SahmiWordmark />
             </Link>
             <nav className="hidden items-center gap-5 text-sm font-medium md:flex" aria-label={t.nav.home}>
               <Link className="hover:text-[var(--gold-dark)]" href="/">{t.nav.home}</Link>

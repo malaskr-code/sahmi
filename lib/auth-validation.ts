@@ -72,3 +72,15 @@ export function safeReturnTo(value: unknown, fallback = "/wallet") {
     return `${url.pathname}${url.search}${url.hash}`;
   } catch { return fallback; }
 }
+
+// Kuwait numbers: 8 digits starting with 2, 4, 5, 6 or 9, with an optional +965 / 00965 prefix.
+// Arabic-Indic digits are accepted. Returns "+965XXXXXXXX" or null.
+export function normalizeKuwaitPhone(value: unknown): string | null {
+  if (typeof value !== "string" || value.length > 40) return null;
+  const digits = value
+    .replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, digit => String(digit.charCodeAt(0) - 0x06f0))
+    .replace(/[\s\-().]/g, "")
+    .replace(/^(\+|00)965/, "");
+  return /^[24569]\d{7}$/.test(digits) ? `+965${digits}` : null;
+}

@@ -1,7 +1,8 @@
 import { requestUser } from "@/lib/auth";
 import { readAuthBody, sameOrigin } from "@/lib/auth-response";
-import { completeCheckoutOrder, completePaidTapOrder } from "@/lib/checkout-service";
-import { readGiftCardForBuyer } from "@/lib/gift-service";
+import { completeCheckoutOrder, completeGuestCheckoutOrder, completePaidTapOrder } from "@/lib/checkout-service";
+import { readGiftCardForBuyer, readGiftCardForGuestOrder } from "@/lib/gift-service";
+import { guestTokenFromRequest } from "@/lib/guest-checkout";
 import { PaymentError, paymentJson, paymentServerError } from "@/lib/payment-errors";
 import { TapConfigurationError } from "@/lib/tap";
 
@@ -11,7 +12,8 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return paymentJson(request, 403, "invalidRequest");
   const user = await requestUser(request);
-  if (!user) return paymentJson(request, 401, "unauthorized");
+  const guestToken = user ? null : guestTokenFromRequest(request);
+  if (!user && !guestToken) return paymentJson(request, 401, "unauthorized");
   const body = await readAuthBody(request);
   if (!body) return paymentJson(request, 400, "invalidRequest");
   const tapId = typeof body.tapId === "string" ? body.tapId : "";
@@ -19,6 +21,14 @@ export async function POST(request: Request) {
   if (!tapId && !orderId) return paymentJson(request, 400, "invalidRequest");
 
   try {
+    if (!user) {
+      // Guests must give the order id from their success URL and hold its cookie token.
+      if (!orderId) return paymentJson(request, 400, "invalidRequest");
+      const result = await completeGuestCheckoutOrder(guestToken!, orderId, tapId || undefined);
+      const gift = result.giftId ? await readGiftCardForGuestOrder(result.giftId, result.orderId) : null;
+      if (!gift) throw new PaymentError("sessionInvalid", 404);
+      return Response.json({ ...result, gift, guest: true }, { headers: { "Cache-Control": "no-store" } });
+    }
     const result = tapId
       ? await completePaidTapOrder(tapId, user.id, orderId || undefined)
       : await completeCheckoutOrder(orderId, user.id);

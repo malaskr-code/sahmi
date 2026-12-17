@@ -1,6 +1,8 @@
 export const KWD_FILS_PER_UNIT = 1000;
 export const TOPUP_AMOUNT_INCREMENT_FILS = 10;
-export const SERVICE_FEE_FILS = 750;
+// Service fee: 1.5% of the gift subtotal, never below 0.250 KWD.
+export const SERVICE_FEE_PER_MILLE = 15;
+export const MIN_SERVICE_FEE_FILS = 250;
 export const MIN_TOPUP_FILS = 1000;
 export const MIN_CARD_PAYMENT_FILS = 100;
 
@@ -12,6 +14,12 @@ export function kwdToFils(value: number): number {
     throw new Error("KWD amounts must be whole fils.");
   }
   return fils;
+}
+
+// Rounded half up to the nearest fils with integer maths, so client and server always agree.
+export function serviceFeeFils(subtotalFils: number): number {
+  if (!Number.isSafeInteger(subtotalFils) || subtotalFils < 0) throw new Error("Invalid subtotal.");
+  return Math.max(MIN_SERVICE_FEE_FILS, Math.floor((subtotalFils * SERVICE_FEE_PER_MILLE + 500) / 1000));
 }
 
 export function filsToKwd(fils: number): number {

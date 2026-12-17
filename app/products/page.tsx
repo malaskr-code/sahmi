@@ -1,5 +1,7 @@
 "use client";
 
+import { LogoPulse } from "@/components/ui/LogoPulse";
+import { staggerStyle, useIntroStagger, usePresence } from "@/components/ui/motion";
 import { Suspense, ViewTransition, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -38,6 +40,7 @@ function ProductsContent() {
   const searchParams = useSearchParams();
   const [query, setQuery] = useState("");
   const [categoryOpen, setCategoryOpen] = useState(false);
+  const categoryMenu = usePresence(categoryOpen, 120);
   const categoryMenuRef = useRef<HTMLDivElement>(null);
   const { products: all, loading, error, retry } = useProducts();
   const requestedSector = searchParams.get("sector");
@@ -67,6 +70,8 @@ function ProductsContent() {
       && `${product.name} ${product.nameAr} ${product.ticker} ${product.type === "metal" ? "gold silver metal metals ذهب فضة معدن معادن" : ""} ${sectorLabel(product.sectorKey, "en")} ${sectorLabel(product.sectorKey, "ar")}`.toLowerCase().includes(normalizedQuery),
     );
   }, [all, query, sector]);
+  // Cards rise in one after another the first time the store shows, not on every filter change
+  const intro = useIntroStagger(!loading && !error && filtered.length > 0, filtered.length);
 
   function updateSector(value: SectorKey | "all" | "stocks") {
     const nextParams = new URLSearchParams(searchParams.toString());
@@ -98,7 +103,7 @@ function ProductsContent() {
     : `${selectedChip.label} (${selectedChip.count})`;
 
   return (
-    <div className="page-shell min-h-[60vh] pt-12 md:pt-16">
+    <div className="page-shell min-h-[60vh] pt-12 pb-16 md:pt-16 md:pb-24">
       <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
         <div>
           <h1 className="font-display text-4xl font-semibold md:text-5xl">{t.store.title}</h1>
@@ -132,7 +137,7 @@ function ProductsContent() {
               className="ms-2 inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--paper)] text-[var(--muted)] transition hover:border-[var(--gold)] hover:text-[var(--ink)]"
             ><X size={16} aria-hidden="true" /></button>}
           </div>
-          {categoryOpen && <div id="store-category-panel" className="absolute start-0 top-full z-30 mt-2 w-full rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-3 shadow-xl md:w-[30rem]" role="group" aria-label={t.store.chooseCategory}>
+          {categoryMenu.mounted && <div id="store-category-panel" data-closing={categoryMenu.closing ? "" : undefined} className="menu-pop absolute start-0 top-full z-30 mt-2 w-full rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-3 shadow-xl md:w-[30rem]" role="group" aria-label={t.store.chooseCategory}>
             <div className="flex flex-wrap gap-2">
               {chips.map(({ id, label, Icon, count }) => {
                 const selected = sector === id;
@@ -173,7 +178,7 @@ function ProductsContent() {
 
       <ProductFeedback loading={loading} error={error} retry={retry} />
       {!loading && !error && (filtered.length
-        ? <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{filtered.map(product => <ProductCard key={product.id} product={product} />)}</div>
+        ? <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{filtered.map((product, index) => <div key={product.id} className={intro ? "stagger-in grid" : "grid"} style={intro ? staggerStyle(index) : undefined}><ProductCard product={product} /></div>)}</div>
         : <div className="card mt-8 flex min-h-56 flex-col items-center justify-center text-center">
           <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--soft)] text-[var(--gold-dark)]"><Search size={19} /></div>
           <p className="font-semibold">{t.store.empty}</p>
@@ -185,8 +190,7 @@ function ProductsContent() {
 }
 
 function ProductsFallback() {
-  const { t } = useStore();
-  return <div className="page-shell min-h-[60vh] pt-12 md:pt-16" role="status" aria-label={t.common.loading} />;
+  return <div className="page-shell"><LogoPulse /></div>;
 }
 
 export default function ProductsPage() {

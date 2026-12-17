@@ -18,7 +18,9 @@ export type PaymentErrorCode =
   | "giftUnavailable"
   | "giftRedeemed"
   | "invalidMetalQuantity"
-  | "insufficientMetal";
+  | "insufficientMetal"
+  | "invalidGuest"
+  | "tooManyRequests";
 
 export class PaymentError extends Error {
   constructor(readonly code: PaymentErrorCode, readonly status = 400) {
@@ -47,6 +49,8 @@ const messages: Record<"en" | "ar", Record<PaymentErrorCode, string>> = {
     giftRedeemed: "This gift has already been redeemed.",
     invalidMetalQuantity: "Enter a valid amount of metal in grams, up to three decimal places.",
     insufficientMetal: "You don't have enough grams of this metal to sell.",
+    invalidGuest: "Enter your name and a valid Kuwait phone number (8 digits).",
+    tooManyRequests: "Too many attempts. Please wait a while and try again.",
   },
   ar: {
     invalidRequest: "الطلب غير صالح. تحقق من البيانات وحاول مرة أخرى.",
@@ -67,6 +71,8 @@ const messages: Record<"en" | "ar", Record<PaymentErrorCode, string>> = {
     giftRedeemed: "تم استرداد هذه الهدية مسبقاً.",
     invalidMetalQuantity: "أدخل كمية صحيحة بالغرام، حتى ثلاث منازل عشرية.",
     insufficientMetal: "لا تملك كمية كافية من هذا المعدن للبيع.",
+    invalidGuest: "أدخل اسمك ورقم هاتف كويتي صحيح (8 أرقام).",
+    tooManyRequests: "محاولات كثيرة. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.",
   },
 };
 

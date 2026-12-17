@@ -1,5 +1,6 @@
 "use client";
 
+import { LogoPulse } from "@/components/ui/LogoPulse";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AlertCircle, ArrowUpRight, RefreshCw } from "lucide-react";
@@ -44,14 +45,9 @@ export function Eyebrow({ children }: { children: ReactNode }) {
   return <p className="text-[11px] font-bold uppercase tracking-[.22em] text-[var(--gold-dark)]">{children}</p>;
 }
 
-export function LoadingPanel({ text }: { text: string }) {
-  return <div className="card mx-auto mt-8 max-w-3xl p-6 md:p-8" role="status" aria-live="polite">
-    <span className="sr-only">{text}</span>
-    <div className="h-3 w-28 animate-pulse rounded-full bg-[var(--soft)]" />
-    <div className="mt-5 h-8 max-w-sm animate-pulse rounded-lg bg-[var(--soft)]" />
-    <div className="mt-4 h-4 max-w-xl animate-pulse rounded-full bg-[var(--soft)]" />
-    <div className="mt-8 grid gap-4 sm:grid-cols-2"><div className="h-28 animate-pulse rounded-xl bg-[var(--soft)]" /><div className="h-28 animate-pulse rounded-xl bg-[var(--soft)]" /></div>
-  </div>;
+// `text` is kept for callers; the pulse announces a short "Loading" itself
+export function LoadingPanel({ text: _text }: { text: string }) {
+  return <LogoPulse variant="inline" className="mt-8" />;
 }
 
 export function ErrorPanel({ text, retry }: { text: string; retry?: () => void }) {

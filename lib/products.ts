@@ -1,4 +1,6 @@
 import type { Product } from "./product-types";
+import { filsToKwd, serviceFeeFils } from "./money";
+import { multiplyFilsByQuantity, quantityToMilli } from "./metal-units";
 export type { Product } from "./product-types";
 
 export class ProductRequestError extends Error {
@@ -15,7 +17,12 @@ export function getProducts(signal?: AbortSignal): Promise<Product[]> {
 export function getProduct(id: string, signal?: AbortSignal): Promise<Product> {
  return request(`/api/products/${encodeURIComponent(id)}`, signal);
 }
-export const SERVICE_FEE = 0.75;
+// Same maths as the server checkout: unit price in fils × quantity, then the percentage fee.
+export function giftPricing(lines: Array<{ price: number; quantity: number }>) {
+ const subtotalFils = lines.reduce((sum, line) => quantityToMilli(line.quantity) === null ? sum : sum + multiplyFilsByQuantity(Math.round(line.price * 1000), line.quantity), 0);
+ const feeFils = serviceFeeFils(subtotalFils);
+ return { subtotal: filsToKwd(subtotalFils), fee: filsToKwd(feeFils), total: filsToKwd(subtotalFils + feeFils) };
+}
 export function formatKwd(value:number,lang:"en"|"ar"="en") {
  return new Intl.NumberFormat(lang==="ar"?"ar-KW":"en-KW",{minimumFractionDigits:3,maximumFractionDigits:3}).format(value)+" "+(lang==="ar"?"د.ك":"KWD");
 }

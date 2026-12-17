@@ -13,7 +13,7 @@ button,a{-webkit-tap-highlight-color:transparent}
 a{color:inherit;text-decoration:none}
 .font-display{font-family:var(--font-display)}
 body[dir="rtl"] .font-display{font-family:var(--font-arabic)}
-.page-shell{max-width:1200px;margin:auto;padding:0 28px}
+.page-shell{max-width:1200px;margin-inline:auto;padding-inline:28px}
 .checkout-page{padding-top:40px;padding-bottom:48px}
 footer .page-shell{padding-top:64px;padding-bottom:48px}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
@@ -25,7 +25,7 @@ footer .page-shell{padding-top:64px;padding-bottom:48px}
 .fade-up{animation:rise .55s both}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 .arabic{font-family:var(--font-arabic)}
-@media(max-width:700px){.page-shell{padding:0 18px}}
+@media(max-width:700px){.page-shell{padding-inline:18px}}
 @media(max-width:767px){.checkout-page{padding-top:40px;padding-bottom:48px}footer .page-shell{padding-top:48px;padding-bottom:40px}}
 .home-hero{padding-top:32px}
 .home-section{padding-block:64px}
@@ -38,13 +38,6 @@ footer .page-shell{padding-top:64px;padding-bottom:48px}
 }
 @media(max-width:767px) and (prefers-reduced-motion:reduce){.home-steps-panel,.home-steps-panel[data-open]{transition:none}}
 
-@keyframes sahmi-login-prompt-overlay{from{opacity:0}to{opacity:1}}
-@keyframes sahmi-login-prompt-sheet{from{opacity:.8;transform:translateY(100%)}to{opacity:1;transform:translateY(0)}}
-@keyframes sahmi-login-prompt-card{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
-.login-prompt-overlay{animation:sahmi-login-prompt-overlay .18s ease-out both}
-.login-prompt-sheet{animation:sahmi-login-prompt-sheet .28s cubic-bezier(.2,.8,.2,1) both}
-@media(min-width:640px){.login-prompt-sheet{animation:sahmi-login-prompt-card .22s ease-out both}}
-@media(prefers-reduced-motion:reduce){.login-prompt-overlay,.login-prompt-sheet{animation:none!important}}
 
 /* Interactive hero headline (components/ui/InteractiveHeadline.tsx): letters near the mouse grow from their baseline.
    The text keeps its normal ink colour (the user asked to remove the gold light on 2026-12-14). */
@@ -142,3 +135,55 @@ body[dir="rtl"] .hero-growth{transform:scaleX(-1)}
 @keyframes vt-lift-out{to{transform:translateY(-16px) scale(.985)}}
 @keyframes vt-rise-in{from{transform:translateY(28px)}}
 @media(prefers-reduced-motion:reduce){::view-transition-old(*),::view-transition-new(*),::view-transition-group(*){animation-duration:0s!important;animation-delay:0s!important}}
+
+/* Loading state (components/ui/LogoPulse.tsx): the wordmark fades in after 150ms, then breathes */
+.logo-pulse{opacity:0;animation:logo-pulse-appear .2s ease-out .15s forwards}
+.logo-pulse__mark{animation:logo-pulse-breathe 1.6s ease-in-out .15s infinite}
+@keyframes logo-pulse-appear{to{opacity:1}}
+@keyframes logo-pulse-breathe{0%,100%{opacity:.35;transform:scale(.97)}50%{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.logo-pulse{animation-duration:0s}.logo-pulse__mark{animation:none;opacity:1;transform:none}}
+
+/* Motion polish (components/ui/motion.tsx). One easing family, short durations, no bounce */
+/* 1. Pulse to confirm */
+[data-confirm-pulse="a"]{animation:confirm-pulse-a .3s ease-out}
+[data-confirm-pulse="b"]{animation:confirm-pulse-b .3s ease-out}
+@keyframes confirm-pulse-a{50%{transform:scale(1.04)}}
+@keyframes confirm-pulse-b{50%{transform:scale(1.04)}}
+.confirm-swap{display:inline-grid;place-items:center;gap:inherit}
+.confirm-swap>span{grid-area:1/1;display:inline-flex;align-items:center;justify-content:center;gap:inherit;transition:opacity .2s ease-out,transform .2s ease-out,filter .2s ease-out}
+.confirm-swap__done{opacity:0;transform:scale(.92);filter:blur(2px)}
+.confirm-swap[data-confirmed] .confirm-swap__idle{opacity:0;transform:scale(.92);filter:blur(2px)}
+.confirm-swap[data-confirmed] .confirm-swap__done{opacity:1;transform:none;filter:none}
+/* 2. Stage the focus */
+.dialog-backdrop{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.4);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:backdrop-in .2s ease-out both}
+.dialog-backdrop[data-closing]{animation:backdrop-out .14s ease-in forwards;pointer-events:none}
+.dialog-backdrop>*{animation:dialog-in .2s ease-out both}
+.dialog-backdrop[data-closing]>*{animation:dialog-out .14s ease-in forwards}
+@media(min-width:640px){.dialog-backdrop{align-items:center;padding:20px}}
+@keyframes backdrop-in{from{opacity:0}}
+@keyframes backdrop-out{to{opacity:0}}
+@keyframes dialog-in{from{opacity:0;transform:translateY(8px) scale(.98)}}
+@keyframes dialog-out{to{opacity:0;transform:translateY(4px) scale(.98)}}
+/* 3. Staggered rows: only while the list first appears; capped at 12 steps */
+.stagger-in{animation:stagger-rise .26s ease-out both;animation-delay:calc(var(--stagger-i,0) * 50ms)}
+@keyframes stagger-rise{from{opacity:0;transform:translateY(6px)}}
+/* 4. Quicker menus: grow from the trigger, close about 30% faster */
+.menu-pop{transform-origin:top left;animation:menu-in .18s ease-out both}
+[dir="rtl"] .menu-pop,body[dir="rtl"] .menu-pop{transform-origin:top right}
+.menu-pop[data-closing]{animation:menu-out .12s ease-in forwards;pointer-events:none}
+.menu-pop--end{transform-origin:top right}
+[dir="rtl"] .menu-pop--end,body[dir="rtl"] .menu-pop--end{transform-origin:top left}
+.menu-pop--center{transform-origin:top center}
+@keyframes menu-in{from{opacity:0;transform:scale(.95)}}
+@keyframes menu-out{to{opacity:0;transform:scale(.95)}}
+@media(prefers-reduced-motion:reduce){
+  [data-confirm-pulse="a"],[data-confirm-pulse="b"]{animation:none}
+  .confirm-swap>span{transition:opacity .01s}
+  .confirm-swap__done,.confirm-swap[data-confirmed] .confirm-swap__idle{transform:none;filter:none}
+  .dialog-backdrop>*,.dialog-backdrop[data-closing]>*{animation:none}
+  .dialog-backdrop{animation:none}
+  .dialog-backdrop[data-closing]{animation:none;opacity:0}
+  .stagger-in{animation:none}
+  .menu-pop{animation:none}
+  .menu-pop[data-closing]{animation:none;opacity:0}
+}

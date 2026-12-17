@@ -63,7 +63,9 @@ export async function createTapCharge(input: {
   orderId: string;
   amountFils: number;
   customerName: string;
-  customerEmail: string;
+  customerEmail?: string;
+  // "+965XXXXXXXX", used for guest checkout where there is no email.
+  customerPhone?: string;
   description: string;
   returnUrl: string;
   webhookUrl: string;
@@ -92,7 +94,8 @@ export async function createTapCharge(input: {
       customer: {
         first_name: (nameParts[0] || "Sahmi customer").slice(0, 100),
         ...(nameParts.length > 1 ? { last_name: nameParts.slice(1).join(" ").slice(0, 100) } : {}),
-        email: input.customerEmail,
+        ...(input.customerEmail ? { email: input.customerEmail } : {}),
+        ...(input.customerPhone ? { phone: { country_code: "965", number: input.customerPhone.replace(/^\+965/, "") } } : {}),
       },
       source: { id: "src_all" },
       redirect: { url: input.returnUrl },

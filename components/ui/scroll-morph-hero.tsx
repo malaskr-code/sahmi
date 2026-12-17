@@ -6,7 +6,7 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { Gift } from "lucide-react";
 import type { Product } from "@/lib/product-types";
-import { companyLogoFor } from "@/lib/company-logos";
+import { companyLogoBgFor, companyLogoFor } from "@/lib/company-logos";
 
 type ScrollMorphHeroProps = {
   lang: "en" | "ar";
@@ -112,17 +112,22 @@ function GiftCardFace({
       </div>
       <div className="flex min-h-0 flex-1 items-center gap-3 py-2">
         {card.product.image ? (
-          <Image
-            src={card.product.image}
-            alt=""
-            width={44}
-            height={44}
-            sizes="44px"
-            loading="eager"
-            unoptimized={!card.product.image.startsWith("/") || card.product.image.endsWith(".svg")}
-            className="h-11 w-11 shrink-0 rounded-lg object-contain"
-            draggable={false}
-          />
+          <span
+            className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg"
+            style={{ backgroundColor: companyLogoBgFor(card.product.ticker) }}
+          >
+            <Image
+              src={card.product.image}
+              alt=""
+              width={44}
+              height={44}
+              sizes="44px"
+              loading="eager"
+              unoptimized={!card.product.image.startsWith("/") || card.product.image.endsWith(".svg")}
+              className="h-[68%] w-[68%] object-contain"
+              draggable={false}
+            />
+          </span>
         ) : (
           <span className="font-display flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#C9A227]/40 text-[10px] font-bold text-[#C9A227]">
             {card.product.ticker}

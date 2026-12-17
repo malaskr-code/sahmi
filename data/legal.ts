@@ -3,7 +3,7 @@
  *
  * These Terms, Privacy and Refund texts are plain-language drafts written from
  * how Sahmi works in the code today (accounts, wallet, Tap card payments, gift
- * codes, third-party prices, the fixed 0.750 KWD service fee, MongoDB storage).
+ * codes, third-party prices, the 1.5% service fee (minimum 0.250 KWD), MongoDB storage).
  * A Kuwaiti lawyer must review them before launch. Items the owner must
  * confirm are marked "to be confirmed" below and in the page footer block:
  *   - the contact email (LEGAL_CONTACT_EMAIL is set to sahmiapp@gmail.com)
@@ -49,7 +49,7 @@ const en: Record<LegalDocId, LegalDoc> = {
       {
         heading: "Your account",
         body: [
-          "To buy or redeem a gift you need an account with your name, email address, phone number and a password. You agree to give accurate details and keep them up to date.",
+          "To redeem a gift you need an account with your name, email address, phone number and a password. You can buy a gift with an account, or as a guest by giving only your name and phone number. You agree to give accurate details and keep them up to date.",
           [
             "Keep your password private. You are responsible for activity on your account.",
             "Tell us straight away if you think someone else has used your account.",
@@ -68,7 +68,7 @@ const en: Record<LegalDocId, LegalDoc> = {
       {
         heading: "Fees",
         body: [
-          "Each order includes a fixed service fee of 0.750 KWD, shown before you pay. The fee covers the cost of preparing and delivering the gift. Your card issuer may charge its own fees, which we do not control.",
+          "Each order includes a service fee of 1.5% of the gift value, with a minimum of 0.250 KWD, shown before you pay. The fee covers the cost of preparing and delivering the gift. Your card issuer may charge its own fees, which we do not control.",
         ],
       },
       {
@@ -147,6 +147,7 @@ const en: Record<LegalDocId, LegalDoc> = {
         body: [
           [
             "Account details: your name, email address and phone number.",
+            "Guest checkout: if you buy without an account, your name and phone number, used only to process and support your order.",
             "Your password, stored only as a one-way hash. We cannot read your password.",
             "Gift details: the recipient's name, your message, the occasion and card design you chose, and the gift code. Gift codes are stored in protected form.",
             "Orders and wallet activity: what you bought, top-ups, payments, sales of metal, fees and your portfolio.",
@@ -239,7 +240,7 @@ const en: Record<LegalDocId, LegalDoc> = {
         heading: "Gifts that have not been redeemed",
         body: [
           "If a gift code has not been redeemed yet, you may be able to get a refund. If we agree to a refund, the gift code is cancelled and can no longer be used.",
-          "Because share and metal prices change, the amount refunded may be based on the current value of the gift rather than the price you paid, and the 0.750 KWD service fee may not be refunded. The exact rule is to be confirmed and will be explained when you ask.",
+          "Because share and metal prices change, the amount refunded may be based on the current value of the gift rather than the price you paid, and the service fee may not be refunded. The exact rule is to be confirmed and will be explained when you ask.",
         ],
       },
       {
@@ -296,7 +297,7 @@ const ar: Record<LegalDocId, LegalDoc> = {
       {
         heading: "حسابك",
         body: [
-          "لشراء هدية أو استلامها تحتاج إلى حساب يتضمن اسمك وبريدك الإلكتروني ورقم هاتفك وكلمة مرور. وتلتزم بتقديم بيانات صحيحة وتحديثها عند تغيرها.",
+          "لاستلام هدية تحتاج إلى حساب يتضمن اسمك وبريدك الإلكتروني ورقم هاتفك وكلمة مرور. ويمكنك شراء هدية بحسابك، أو كضيف باسمك ورقم هاتفك فقط. وتلتزم بتقديم بيانات صحيحة وتحديثها عند تغيرها.",
           [
             "حافظ على سرية كلمة المرور، فأنت مسؤول عن النشاط الذي يتم من خلال حسابك.",
             "أبلغنا فوراً إذا اعتقدت أن شخصاً آخر استخدم حسابك.",
@@ -315,7 +316,7 @@ const ar: Record<LegalDocId, LegalDoc> = {
       {
         heading: "الرسوم",
         body: [
-          "يتضمن كل طلب رسوم خدمة ثابتة قدرها 0.750 د.ك، تظهر لك قبل الدفع، وتغطي تكلفة تجهيز الهدية وتسليمها. وقد يفرض البنك المُصدر لبطاقتك رسوماً خاصة به لا نتحكم بها.",
+          "يتضمن كل طلب رسوم خدمة بنسبة 1.5% من قيمة الهدية، بحد أدنى 0.250 د.ك، تظهر لك قبل الدفع، وتغطي تكلفة تجهيز الهدية وتسليمها. وقد يفرض البنك المُصدر لبطاقتك رسوماً خاصة به لا نتحكم بها.",
         ],
       },
       {
@@ -394,6 +395,7 @@ const ar: Record<LegalDocId, LegalDoc> = {
         body: [
           [
             "بيانات الحساب: الاسم والبريد الإلكتروني ورقم الهاتف.",
+            "الشراء كضيف: إذا اشتريت دون حساب، اسمك ورقم هاتفك، ونستخدمهما فقط لتنفيذ طلبك ودعمه.",
             "كلمة المرور، وتُحفظ بتشفير أحادي الاتجاه فقط، فلا يمكننا قراءتها.",
             "بيانات الهدية: اسم المُهدى إليه ورسالتك والمناسبة وتصميم البطاقة ورمز الهدية. وتُحفظ رموز الهدايا بصيغة محمية.",
             "الطلبات ونشاط المحفظة: مشترياتك، وعمليات الشحن، والمدفوعات، ومبيعات المعادن، والرسوم، ومحفظتك الاستثمارية.",
@@ -484,7 +486,7 @@ const ar: Record<LegalDocId, LegalDoc> = {
         heading: "الهدايا التي لم تُستلم بعد",
         body: [
           "إذا لم يُستخدم رمز الهدية بعد، فقد يكون الاسترجاع ممكناً. وعند الموافقة على الاسترجاع يُلغى رمز الهدية ولا يعود صالحاً للاستخدام.",
-          "ولأن أسعار الأسهم والمعادن تتغير، فقد يُحتسب المبلغ المسترد على أساس القيمة الحالية للهدية لا السعر الذي دفعته، وقد لا تُسترد رسوم الخدمة البالغة 0.750 د.ك. وسيتم تأكيد القاعدة الدقيقة وتوضيحها لك عند تقديم الطلب.",
+          "ولأن أسعار الأسهم والمعادن تتغير، فقد يُحتسب المبلغ المسترد على أساس القيمة الحالية للهدية لا السعر الذي دفعته، وقد لا تُسترد رسوم الخدمة. وسيتم تأكيد القاعدة الدقيقة وتوضيحها لك عند تقديم الطلب.",
         ],
       },
       {

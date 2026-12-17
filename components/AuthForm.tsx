@@ -1,12 +1,13 @@
 "use client";
 
+import { LogoPulse } from "@/components/ui/LogoPulse";
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, LockKeyhole } from "lucide-react";
 import { accountCopy } from "@/data/account-copy";
 import { commerceCopy } from "@/data/commerce-copy";
-import { formatKwd, getProduct, SERVICE_FEE, type Product } from "@/lib/products";
+import { formatKwd, getProduct, giftPricing, type Product } from "@/lib/products";
 import { formatQuantity } from "@/lib/metal-units";
 import { AuthRequestError, useAuth } from "@/lib/auth-client";
 import { authMessage, safeReturnTo, validateCredentials } from "@/lib/auth-validation";
@@ -125,7 +126,7 @@ export function AuthForm({ mode }: AuthFormProps) {
     const text = template
       .replace("{quantity}", formatQuantity(shares, product?.type ?? "share", lang))
       .replace("{name}", name);
-    return product ? `${text} · ${formatKwd(shares * product.price + SERVICE_FEE, lang)}` : text;
+    return product ? `${text} · ${formatKwd(giftPricing([{ price: product.price, quantity: shares }]).total, lang)}` : text;
   })();
 
   return (
@@ -143,10 +144,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         {message && <p className="mt-5 rounded-lg border border-[var(--red)]/30 bg-[var(--soft)] px-4 py-3 text-sm leading-6 text-[var(--red)]" role="alert">{authMessage(message, lang)}</p>}
 
         {loading && user ? (
-          <div className="mt-7 space-y-4" aria-label={copy.loginAction} aria-busy="true">
-            <div className="h-11 animate-pulse rounded-lg bg-[var(--soft)]" />
-            <div className="h-11 animate-pulse rounded-lg bg-[var(--soft)]" />
-          </div>
+          <LogoPulse variant="inline" className="mt-7" />
         ) : (
           <form className="mt-7 space-y-4" onSubmit={handleSubmit} noValidate aria-label={label}>
             {isSignup && <AuthField id="auth-name" label={copy.name} value={fields.name} error={errors.name ? authMessage(errors.name, lang) : undefined} autoComplete="name" onChange={value => updateField("name", value)} />}

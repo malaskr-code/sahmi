@@ -6,7 +6,6 @@ import { AuthProvider } from "@/lib/auth-client";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { BackToTopButton } from "@/components/BackToTopButton";
-import { LoginPrompt } from "@/components/LoginPrompt";
 import { ServiceWorkerRegistration } from "@/components/ServiceWorkerRegistration";
 export const metadata:Metadata={
   title:"Sahmi — a gift that grows",
@@ -24,5 +23,5 @@ export const metadata:Metadata={
 };
 export const viewport:Viewport={width:"device-width",initialScale:1,viewportFit:"cover"};
 export default function RootLayout({children}:{children:React.ReactNode}){
-  return <html lang="en" suppressHydrationWarning><body><Script id="theme-init" strategy="beforeInteractive" dangerouslySetInnerHTML={{__html:`try{document.documentElement.dataset.theme=localStorage.getItem("sahmi-theme")==="dark"?"dark":"light"}catch{document.documentElement.dataset.theme="light"}`}}/><ServiceWorkerRegistration/><StoreProvider><AuthProvider><Navbar/><main>{children}</main><Footer/><BackToTopButton/><LoginPrompt/></AuthProvider></StoreProvider></body></html>
+  return <html lang="en" suppressHydrationWarning><body><Script id="theme-init" strategy="beforeInteractive" dangerouslySetInnerHTML={{__html:`try{document.documentElement.dataset.theme=localStorage.getItem("sahmi-theme")==="dark"?"dark":"light"}catch{document.documentElement.dataset.theme="light"}`}}/><ServiceWorkerRegistration/><StoreProvider><AuthProvider><Navbar/><main>{children}</main><Footer/><BackToTopButton/></AuthProvider></StoreProvider></body></html>
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { LogoPulse } from "@/components/ui/LogoPulse";
 import { useStore } from "@/lib/store";
 import { adminDashboardCopy } from "@/data/admin-dashboard-copy";
 
@@ -66,8 +67,7 @@ export function themeLabel(theme: string | null | undefined, copy: { themes: obj
 }
 
 export function AdminLoading() {
-  const { copy } = useAdminCopy();
-  return <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-8 text-center text-sm text-[var(--muted)]">{copy.common.loading}</div>;
+  return <LogoPulse variant="inline" />;
 }
 
 export function AdminError({ error, onRetry }: { error?: string; onRetry: () => void }) {

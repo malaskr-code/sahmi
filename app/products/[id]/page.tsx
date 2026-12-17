@@ -6,10 +6,11 @@ import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Check, Minus, Plus } from "lucide-react";
 import { CARD_THEME_IDS, type CardThemeId } from "@/data/cardThemes";
 import { CardThemePreview } from "@/components/CardThemePreview";
-import { formatKwd, SERVICE_FEE } from "@/lib/products";
+import { formatKwd, giftPricing } from "@/lib/products";
 import { useProducts } from "@/lib/use-products";
 import { ProductFeedback } from "@/components/ProductFeedback";
 import { MarketStatus } from "@/components/MarketStatus";
+import { ConfirmSwap, useConfirmPulse } from "@/components/ui/motion";
 import { CompanyLogo } from "@/components/CompanyLogo";
 import { useStore } from "@/lib/store";
 import { sectorLabel } from "@/data/sectors";
@@ -22,11 +23,11 @@ export default function ProductDetailPage() {
   const { t, lang, gift, setGift } = useStore();
   const [mode, setMode] = useState<"shares" | "budget">("shares");
   const [shares, setShares] = useState(10);
-  const [sharesPicked, setSharesPicked] = useState(false);
   const [custom, setCustom] = useState("");
   const [budget, setBudget] = useState("");
   const [theme, setTheme] = useState<CardThemeId>("general");
   const [added, setAdded] = useState(false);
+  const { confirmed: addConfirmed, confirm: confirmAdd, pulseProps: addPulse } = useConfirmPulse();
   const [addError, setAddError] = useState("");
   const inlineActionsRef = useRef<HTMLDivElement>(null);
   const [inlineActionsVisible, setInlineActionsVisible] = useState(false);
@@ -44,10 +45,8 @@ export default function ProductDetailPage() {
     if (gift && savedItem) {
       setTheme(gift.theme);
       setShares(savedItem.shares);
-      setSharesPicked(true);
     } else {
       setTheme(gift?.theme ?? "general");
-      setSharesPicked(false);
     }
   }, [gift, product?.id]);
 
@@ -69,9 +68,9 @@ export default function ProductDetailPage() {
           ? Math.max(0, Math.floor(((Number(budget) || 0) / product.price) * 1000) / 1000)
           : Math.max(0, Math.floor((Number(budget) || 0) / product.price))
         : 0;
-  const subtotal = product ? count * product.price : 0;
-  const total = subtotal + SERVICE_FEE;
-  const hasPickedAmount = mode === "shares" ? sharesPicked : Number(budget) > 0;
+  const { subtotal, fee, total } = giftPricing(product && count > 0 ? [{ price: product.price, quantity: count }] : []);
+  // A preset is selected from the start, so Buy is active unless the amount is empty or zero.
+  const hasPickedAmount = count > 0;
   const name = product ? (lang === "ar" ? product.nameAr : product.name) : "";
   const currency = (amount: number) => formatKwd(amount, lang);
 
@@ -91,6 +90,7 @@ export default function ProductDetailPage() {
       theme,
     });
     setAdded(true);
+    confirmAdd();
   };
 
   const buyNow = () => {
@@ -112,7 +112,7 @@ export default function ProductDetailPage() {
   }
 
   return (
-    <div className="page-shell min-h-[60vh] pt-8 md:pt-12">
+    <div className="page-shell min-h-[60vh] pt-8 pb-16 md:pt-12 md:pb-24">
       <Link href="/products" className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--muted)] hover:text-[var(--gold-dark)]">
         <ArrowLeft size={16} />
         {t.product.back}
@@ -166,7 +166,6 @@ export default function ProductDetailPage() {
                     onClick={() => {
                       setShares(quantity);
                       setCustom("");
-                      setSharesPicked(true);
                     }}
                     className={`flex-1 rounded-full border px-2 py-2.5 text-sm font-semibold ${
                       shares === quantity && !custom ? "border-[var(--gold)] bg-[var(--gold)]/15" : "border-[var(--line)]"
@@ -189,7 +188,6 @@ export default function ProductDetailPage() {
                        const value = Number(custom || shares);
                        setCustom(String(Math.max(0.001, Math.round((value - step) * 1000) / 1000)));
                      } else setShares((value) => Math.max(1, value - 1));
-                    setSharesPicked(true);
                   }}
                 >
                   <Minus size={15} />
@@ -203,7 +201,6 @@ export default function ProductDetailPage() {
                   value={custom || shares}
                   onChange={(event) => {
                     setCustom(event.target.value);
-                    setSharesPicked(true);
                     if (!event.target.value) setShares(10);
                   }}
                   className="w-full bg-transparent p-3 text-center outline-none"
@@ -217,7 +214,6 @@ export default function ProductDetailPage() {
                        const value = Number(custom || shares);
                        setCustom(String(Math.round((value + step) * 1000) / 1000));
                      } else setShares((value) => value + 1);
-                    setSharesPicked(true);
                   }}
                 >
                   <Plus size={15} />
@@ -276,7 +272,7 @@ export default function ProductDetailPage() {
           <div className="mt-6 space-y-3 border-t border-[var(--line)] pt-5 text-sm">
             <div className="flex justify-between"><span className="text-[var(--muted)]">{unitLabel}</span><span>{formatQuantity(count, isMetal ? "metal" : "share", lang)}</span></div>
             <div className="flex justify-between"><span className="text-[var(--muted)]">{t.product.subtotal}</span><span>{currency(subtotal)}</span></div>
-            <div className="flex justify-between"><span className="text-[var(--muted)]">{t.product.fee}</span><span>{currency(SERVICE_FEE)}</span></div>
+            <div className="flex justify-between"><span className="text-[var(--muted)]">{t.product.fee}</span><span>{currency(fee)}</span></div>
             <div className="flex justify-between border-t border-[var(--line)] pt-3 text-base font-bold">
               <span>{t.product.total}</span><span>{currency(total)}</span>
             </div>
@@ -287,15 +283,16 @@ export default function ProductDetailPage() {
           <p className="mt-3 text-xs leading-5 text-[var(--muted)]">{t.product.feeNote}</p>
           {addError && <p className="mt-4 text-sm text-[var(--red)]" role="alert">{addError}</p>}
           {added && <p className="mt-4 text-sm text-[var(--green)]" role="status">{t.product.added}</p>}
-          {!hasPickedAmount && <p className="mt-4 text-sm font-semibold text-[var(--gold-dark)]" role="status">{t.product.pickFirst}</p>}
+          {!hasPickedAmount && custom === "" && budget === "" && <p className="mt-4 text-sm font-semibold text-[var(--gold-dark)]" role="status">{t.product.pickFirst}</p>}
           <div ref={inlineActionsRef} className="mt-5 grid gap-3 sm:grid-cols-2">
             <button
               type="button"
               disabled={count <= 0 || !hasPickedAmount}
               onClick={add}
+              {...addPulse}
               className="outline-button w-full disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {t.product.add}
+              <ConfirmSwap confirmed={addConfirmed} idle={t.product.add} done={<><Check size={16}/>{t.product.addedShort}</>}/>
             </button>
             <button
               type="button"

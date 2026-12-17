@@ -275,6 +275,7 @@ type RawGift = {
 type RawOrder = {
   _id: Types.ObjectId;
   user?: { name?: string; email?: string } | null;
+  guest?: { name?: string; phone?: string } | null;
   type: "gift" | "topup";
   items?: Array<{ product?: RawProduct; shares?: number; theme?: string; price?: number }>;
   recipientName?: string;
@@ -297,6 +298,11 @@ function lastFour(gift: RawGift | undefined) {
   } catch {
     return null;
   }
+}
+
+function buyerFor(order: RawOrder): AdminOrderRow["buyer"] {
+  if (order.guest) return { name: String(order.guest.name ?? ""), email: "", phone: String(order.guest.phone ?? ""), guest: true };
+  return { name: String(order.user?.name ?? ""), email: String(order.user?.email ?? "") };
 }
 
 export async function getAdminOrders(search: URLSearchParams) {
@@ -349,6 +355,9 @@ export async function getAdminOrders(search: URLSearchParams) {
     const orderIds = [...new Set(codeMatches.map(gift => String(gift.order)))].filter(mongoose.isValidObjectId);
     const alternatives: Record<string, unknown>[] = [];
     if (buyers.length) alternatives.push({ user: { $in: buyers.map(buyer => buyer._id) } });
+    alternatives.push({ "guest.name": { $regex: escaped, $options: "i" } });
+    const phoneDigits = text.replace(/\D/g, "");
+    if (phoneDigits.length >= 3) alternatives.push({ "guest.phone": { $regex: phoneDigits } });
     if (orderIds.length) alternatives.push({ _id: { $in: orderIds.map(id => new Types.ObjectId(id)) } });
     query.$or = alternatives.length ? alternatives : [{ _id: { $exists: false } }];
   }
@@ -357,7 +366,7 @@ export async function getAdminOrders(search: URLSearchParams) {
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = Math.min(requestedPage, pageCount);
   const orders = await Order.find(query)
-    .select("_id user type items recipientName message fee total paidFromWallet paidByCard paymentMethod status createdAt")
+    .select("_id user guest type items recipientName message fee total paidFromWallet paidByCard paymentMethod status createdAt")
     .populate({ path: "user", select: "name email" })
     .populate({ path: "items.product", select: "ticker name nameAr image logoBg" })
     .sort({ createdAt: -1, _id: -1 })
@@ -390,7 +399,7 @@ export async function getAdminOrders(search: URLSearchParams) {
       companies: order.type === "gift" ? companies : [],
       type: order.type,
       createdAt: new Date(order.createdAt).toISOString(),
-      buyer: { name: String(order.user?.name ?? ""), email: String(order.user?.email ?? "") },
+      buyer: buyerFor(order),
       company: order.type === "gift" ? companies[0] ?? null : null,
       shares: order.type === "gift" ? companies[0]?.shares ?? Number(gift?.shares ?? item?.shares ?? 0) : null,
       recipientName: String(gift?.recipientName ?? order.recipientName ?? ""),
@@ -411,7 +420,7 @@ export async function getAdminOrders(search: URLSearchParams) {
 export async function getAdminOrderDetail(id: string): Promise<AdminOrderDetail | null> {
   if (!mongoose.isValidObjectId(id)) return null;
   const order = await Order.findById(id)
-    .select("_id user type items recipientName message fee total paidFromWallet paidByCard paymentMethod status createdAt")
+    .select("_id user guest type items recipientName message fee total paidFromWallet paidByCard paymentMethod status createdAt")
     .populate({ path: "user", select: "name email" })
     .populate({ path: "items.product", select: "ticker name nameAr image logoBg" })
     .lean() as unknown as RawOrder | null;
@@ -441,7 +450,7 @@ export async function getAdminOrderDetail(id: string): Promise<AdminOrderDetail 
     companies: order.type === "gift" ? companies : [],
     type: order.type,
     createdAt: new Date(order.createdAt).toISOString(),
-    buyer: { name: String(order.user?.name ?? ""), email: String(order.user?.email ?? "") },
+    buyer: buyerFor(order),
     company: order.type === "gift" ? companies[0] ?? null : null,
     shares: order.type === "gift" ? companies[0]?.shares ?? Number(gift?.shares ?? item?.shares ?? 0) : null,
     recipientName: String(gift?.recipientName ?? order.recipientName ?? ""),

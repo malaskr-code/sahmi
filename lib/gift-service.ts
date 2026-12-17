@@ -196,10 +196,20 @@ export async function redeemGift(input: unknown, userId: string) {
 }
 
 export async function readGiftCardForBuyer(giftId: string, buyerId: string) {
-  if (!mongoose.isValidObjectId(giftId)) return null;
+  return readGiftCard({ _id: giftId, buyer: new Types.ObjectId(buyerId) });
+}
+
+// Only call after the guest's order token was checked (see completeGuestCheckoutOrder).
+export async function readGiftCardForGuestOrder(giftId: string, orderId: string) {
+  if (!mongoose.isValidObjectId(orderId)) return null;
+  return readGiftCard({ _id: giftId, order: new Types.ObjectId(orderId), buyer: null });
+}
+
+async function readGiftCard(filter: { _id: string } & Record<string, unknown>) {
+  if (!mongoose.isValidObjectId(filter._id)) return null;
   await connectDB();
   await refreshPrices();
-  const row = await Gift.findOne({ _id: giftId, buyer: new Types.ObjectId(buyerId) })
+  const row = await Gift.findOne(filter)
     .select("order items product shares priceAtPurchase occasion theme message recipientName status redeemedAt createdAt +codeEncrypted")
     .populate({ path: "items.product", select: "ticker type name nameAr image logoBg price" })
     .populate({ path: "product", select: "ticker type name nameAr image logoBg price" })

@@ -1,8 +1,9 @@
 "use client";
 
+import { LogoPulse } from "@/components/ui/LogoPulse";
 import Link from "next/link";
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
-import { formatKwd, SERVICE_FEE } from "@/lib/products";
+import { formatKwd, giftPricing } from "@/lib/products";
 import { CardThemePreview } from "@/components/CardThemePreview";
 import { useStore } from "@/lib/store";
 import { useProducts } from "@/lib/use-products";
@@ -16,7 +17,7 @@ export default function CartPage() {
   const { products, loading, error, retry } = useProducts();
   const currency = (amount: number) => formatKwd(amount, lang);
 
-  if (!ready) return <div className="page-shell py-12"><div className="card min-h-64 animate-pulse bg-[var(--soft)]" role="status" aria-label={t.cart.title}/></div>;
+  if (!ready) return <div className="page-shell"><LogoPulse /></div>;
   if (!gift) {
     return <div className="page-shell min-h-[55vh] pt-12 md:pt-16">
       <p className="text-xs font-bold uppercase tracking-[.2em] text-[var(--gold-dark)]">{t.cart.title}</p>
@@ -29,7 +30,8 @@ export default function CartPage() {
     ...item,
     product: products.find(product => product.id === item.product.id) ?? item.product,
   }));
-  const subtotal = cartItems.reduce((sum, item) => sum + item.product.price * item.shares, 0);
+  const pricing = giftPricing(cartItems.map(item => ({ price: item.product.price, quantity: item.shares })));
+  const subtotal = pricing.subtotal;
 
   function updateShares(productId: string, shares: number) {
     if (!gift) return;
@@ -90,9 +92,9 @@ export default function CartPage() {
         <div className="mt-5 space-y-4 border-b border-[var(--line)] pb-5 text-sm">
           {cartItems.map(({ product, shares }) => <div key={product.id} className="flex justify-between gap-3"><span className="min-w-0 truncate text-[var(--muted)]">{lang === "ar" ? product.nameAr : product.name} · {formatQuantity(shares, product.type, lang)}</span><span className="shrink-0">{currency(shares * product.price)}</span></div>)}
           <div className="flex justify-between"><span className="text-[var(--muted)]">{t.cart.subtotal}</span><span>{currency(subtotal)}</span></div>
-          <div className="flex justify-between"><span className="text-[var(--muted)]">{t.cart.fee}</span><span>{currency(SERVICE_FEE)}</span></div>
+          <div className="flex justify-between"><span className="text-[var(--muted)]">{t.cart.fee}</span><span>{currency(pricing.fee)}</span></div>
         </div>
-        <div className="flex justify-between py-5 text-base font-bold"><span>{t.cart.total}</span><span>{currency(subtotal + SERVICE_FEE)}</span></div>
+        <div className="flex justify-between py-5 text-base font-bold"><span>{t.cart.total}</span><span>{currency(pricing.total)}</span></div>
         <Link href="/checkout" className="gold-button w-full">{t.cart.checkout}<ArrowRight size={16}/></Link>
       </aside>
     </div>

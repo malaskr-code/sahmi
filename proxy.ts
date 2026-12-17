@@ -16,7 +16,8 @@ export async function proxy(request: NextRequest) {
     }
     return NextResponse.next();
   }
-  if (!user) {
+  // Checkout pages allow guest buyers; the pages themselves check the guest cookie or the login.
+  if (!user && pathname !== "/checkout" && !pathname.startsWith("/checkout/")) {
     const next = `${pathname}${request.nextUrl.search}`;
     return NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(next)}`, request.url));
   }

@@ -1,4 +1,4 @@
-import { requireUser } from "@/lib/auth";
+import { currentUser } from "@/lib/auth";
 import CheckoutClient from "@/components/commerce/CheckoutClient";
 import { CARD_THEME_IDS, type CardThemeId } from "@/data/cardThemes";
 import { quantityToMilli } from "@/lib/metal-units";
@@ -18,6 +18,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Sea
   const returnTo = buyNow
     ? `/checkout?buyNow=${encodeURIComponent(buyNow.productId)}&shares=${buyNow.shares}&theme=${encodeURIComponent(buyNow.theme)}`
     : "/checkout";
-  await requireUser(returnTo);
-  return <CheckoutClient buyNow={buyNow} />;
+  // Logged-out visitors choose between logging in and checking out as a guest.
+  const user = await currentUser();
+  return <CheckoutClient buyNow={buyNow} guest={!user} loginHref={`/login?next=${encodeURIComponent(returnTo)}`} />;
 }

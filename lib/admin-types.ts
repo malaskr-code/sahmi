@@ -35,7 +35,7 @@ export type AdminOrderRow = {
   id: string;
   type: "gift" | "topup";
   createdAt: string;
-  buyer: { name: string; email: string };
+  buyer: { name: string; email: string; phone?: string; guest?: boolean };
   companies: AdminOrderCompany[];
   company: { ticker: string; name: string; nameAr: string; image: string; logoBg: string } | null;
   shares: number | null;

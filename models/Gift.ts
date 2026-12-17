@@ -3,7 +3,9 @@ import { CARD_THEME_IDS } from "@/data/cardThemes";
 
 const giftSchema = new Schema({
   order: { type: Schema.Types.ObjectId, ref: "Order", required: true, unique: true },
-  buyer: { type: Schema.Types.ObjectId, ref: "User", required: true },
+  // Guest gifts have no buyer account; the guest's name is the sender.
+  buyer: { type: Schema.Types.ObjectId, ref: "User", default: null },
+  guestName: { type: String, trim: true, maxlength: 80 },
   // These top-level fields are retained for gifts created before multi-company boxes.
   product: { type: Schema.Types.ObjectId, ref: "Product", default: null },
   shares: { type: Number, min: 0.001 },
@@ -30,5 +32,8 @@ const giftSchema = new Schema({
   createdAt: { type: Date, default: Date.now },
 });
 giftSchema.index({ buyer: 1, createdAt: -1 });
+giftSchema.pre("validate", function () {
+  if (!this.buyer && !this.guestName) this.invalidate("buyer", "A gift needs a buyer or a guest sender name.");
+});
 
 export default mongoose.models.Gift || mongoose.model("Gift", giftSchema);

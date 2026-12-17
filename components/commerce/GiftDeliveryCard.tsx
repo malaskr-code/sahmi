@@ -1,5 +1,6 @@
 "use client";
 
+import { ConfirmSwap, useConfirmPulse } from "@/components/ui/motion";
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { Check, Copy, Download, Share2 } from "lucide-react";
@@ -26,7 +27,7 @@ export function GiftDeliveryCard({ gift, actions = true, depth = false }: { gift
   const tiltRef = usePointerTilt<HTMLElement>({ max: 5, enabled: depth });
   const [origin, setOrigin] = useState("");
   const [qr, setQr] = useState("");
-  const [copied, setCopied] = useState(false);
+  const { confirmed: copied, confirm: confirmCopied, pulseProps: copyPulse } = useConfirmPulse();
   const [error, setError] = useState("");
   const theme = palettes[gift.theme] ?? palettes.general;
   const link = origin ? `${origin}/redeem/${encodeURIComponent(gift.code)}` : "";
@@ -53,8 +54,7 @@ export function GiftDeliveryCard({ gift, actions = true, depth = false }: { gift
     try {
       const redeemLink = link || `${window.location.origin}/redeem/${encodeURIComponent(gift.code)}`;
       await navigator.clipboard.writeText(redeemLink);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2200);
+      confirmCopied();
     } catch {
       setError(copy.gifts.copiedError);
     }
@@ -228,7 +228,7 @@ export function GiftDeliveryCard({ gift, actions = true, depth = false }: { gift
     {link && <p className="mt-3 break-all text-[10px] leading-5 text-[var(--muted)]">{link.replace(/^https?:\/\//, "")}</p>}
     {error && <p className="mt-3 text-sm text-[var(--red)]" role="alert">{error}</p>}
     {actions && <div className="mt-4 grid gap-2 sm:grid-cols-3">
-      <button type="button" onClick={() => void copyLink()} className="outline-button !px-2 !py-3 text-xs">{copied ? <Check size={15}/> : <Copy size={15}/ >}{copied ? copy.gifts.copied : copy.gifts.copy}</button>
+      <button type="button" {...copyPulse} onClick={() => void copyLink()} className="outline-button !px-2 !py-3 text-xs"><ConfirmSwap confirmed={copied} idle={<><Copy size={15}/>{copy.gifts.copy}</>} done={<><Check size={15}/>{copy.gifts.copied}</>}/></button>
       <button type="button" onClick={shareWhatsApp} className="outline-button !px-2 !py-3 text-xs"><Share2 size={15}/>{copy.gifts.share}</button>
       <button type="button" onClick={() => void downloadCard()} className="outline-button !px-2 !py-3 text-xs"><Download size={15}/>{copy.gifts.download}</button>
     </div>}

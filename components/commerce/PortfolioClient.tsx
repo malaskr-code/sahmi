@@ -1,5 +1,6 @@
 "use client";
 
+import { LogoPulse } from "@/components/ui/LogoPulse";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, BriefcaseBusiness, Coins, X } from "lucide-react";
@@ -106,7 +107,7 @@ export default function PortfolioClient() {
       <h1 className="font-display mt-3 text-4xl font-semibold md:text-5xl">{text.title}</h1>
       <p className="mt-4 text-sm leading-7 text-[var(--muted)]">{text.subtitle}</p>
     </header>
-    {loading ? <div className="card p-6" role="status"><div className="h-8 w-44 animate-pulse rounded bg-[var(--soft)]"/><div className="mt-5 h-20 animate-pulse rounded-xl bg-[var(--soft)]"/></div>
+    {loading ? <LogoPulse variant="inline" />
       : error ? <section className="card p-7 text-center" role="alert"><p>{text.error}</p><button type="button" onClick={() => void load()} className="outline-button mt-5">{text.retry}</button></section>
         : !data?.holdings.length ? <section className="card flex min-h-72 flex-col items-center justify-center px-6 py-12 text-center"><span className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--soft)] text-[var(--gold-dark)]"><BriefcaseBusiness size={24}/></span><h2 className="font-display mt-5 text-2xl font-semibold">{text.empty}</h2><Link href="/products" className="gold-button mt-6">{text.browse}<ArrowRight size={15}/></Link></section>
            : <div className="space-y-5">

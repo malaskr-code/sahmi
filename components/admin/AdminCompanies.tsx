@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogBackdrop, usePresence } from "@/components/ui/motion";
 import { useCallback, useEffect, useState } from "react";
 import { CompanyLogo } from "@/components/CompanyLogo";
 import type { AdminCompany } from "@/lib/admin-types";
@@ -109,6 +110,8 @@ export function AdminCompanies() {
     }
   }
 
+  const draftView = usePresence(draft, 140);
+  const shownDraft = draftView.item;
   if (loading && !companies.length) return <AdminLoading />;
   if (error && !companies.length) return <AdminError error={error} onRetry={() => setReload(value => value + 1)} />;
 
@@ -125,8 +128,8 @@ export function AdminCompanies() {
     <label className="block">
       <span className="mb-1.5 block text-xs font-medium text-[var(--muted)]">{label}</span>
       {multiline
-        ? <textarea className={`${adminInputClass} min-h-24 resize-y`} value={String(draft?.[key] ?? "")} onChange={event => setDraft(current => current ? { ...current, [key]: event.target.value } : current)} />
-        : <input className={adminInputClass} value={String(draft?.[key] ?? "")} onChange={event => setDraft(current => current ? { ...current, [key]: event.target.value } : current)} />}
+        ? <textarea className={`${adminInputClass} min-h-24 resize-y`} value={String(shownDraft?.[key] ?? "")} onChange={event => setDraft(current => current ? { ...current, [key]: event.target.value } : current)} />
+        : <input className={adminInputClass} value={String(shownDraft?.[key] ?? "")} onChange={event => setDraft(current => current ? { ...current, [key]: event.target.value } : current)} />}
     </label>
   );
 
@@ -174,8 +177,8 @@ export function AdminCompanies() {
         </div>
       )}
 
-      {draft && (
-        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-5" onMouseDown={event => { if (event.target === event.currentTarget && !saving) setDraft(null); }}>
+      {draftView.mounted && shownDraft && (
+        <DialogBackdrop closing={draftView.closing} className="sm:p-5" onDismiss={() => { if (!saving) setDraft(null); }}>
           <section role="dialog" aria-modal="true" aria-labelledby="admin-company-edit-title" className="max-h-[92dvh] w-full max-w-3xl overflow-y-auto rounded-t-3xl border border-[var(--line)] bg-[var(--surface)] p-5 text-[var(--ink)] shadow-2xl sm:rounded-3xl sm:p-7">
             <div className="mb-5 flex items-center justify-between gap-3">
               <h2 id="admin-company-edit-title" className="text-xl font-semibold">{copy.companies.change}</h2>
@@ -190,7 +193,7 @@ export function AdminCompanies() {
                 {input(copy.companies.nameAr, "nameAr")}
                 <label className="block">
                   <span className="mb-1.5 block text-xs font-medium text-[var(--muted)]">{copy.companies.sector}</span>
-                  <select className={adminInputClass} value={draft.sectorKey} onChange={event => setDraft(current => current ? { ...current, sectorKey: event.target.value as AdminCompany["sectorKey"] } : current)}>
+                  <select className={adminInputClass} value={shownDraft.sectorKey} onChange={event => setDraft(current => current ? { ...current, sectorKey: event.target.value as AdminCompany["sectorKey"] } : current)}>
                     {SECTORS.map(sector => <option key={sector.id} value={sector.id}>{lang === "ar" ? sector.labelAr : sector.labelEn}</option>)}
                   </select>
                 </label>
@@ -199,10 +202,10 @@ export function AdminCompanies() {
                 <div className="sm:col-span-2">{input(copy.companies.descriptionAr, "descriptionAr", true)}</div>
               </div>
               <div className="flex items-center gap-3">
-                <CompanyLogo src={draft.image} name={`${draft.name} ${draft.ticker}`} logoBg={draft.logoBg} className="h-14 w-14 rounded-xl" />
+                <CompanyLogo src={shownDraft.image} name={`${shownDraft.name} ${shownDraft.ticker}`} logoBg={shownDraft.logoBg} className="h-14 w-14 rounded-xl" />
                 <div className="min-w-0 flex-1">
                   <label className="mb-1 block text-xs font-medium text-[var(--muted)]">{copy.companies.logoBg}</label>
-                  <input type="color" aria-label={copy.companies.logoBg} value={/^#[0-9a-f]{6}$/i.test(draft.logoBg) ? draft.logoBg : "#ffffff"} onChange={event => setDraft(current => current ? { ...current, logoBg: event.target.value } : current)} className="h-10 w-20 rounded-lg border border-[var(--line)] bg-transparent p-1" />
+                  <input type="color" aria-label={copy.companies.logoBg} value={/^#[0-9a-f]{6}$/i.test(shownDraft.logoBg) ? shownDraft.logoBg : "#ffffff"} onChange={event => setDraft(current => current ? { ...current, logoBg: event.target.value } : current)} className="h-10 w-20 rounded-lg border border-[var(--line)] bg-transparent p-1" />
                 </div>
               </div>
               <div className="flex flex-wrap justify-end gap-2 border-t border-[var(--line)] pt-4">
@@ -211,7 +214,7 @@ export function AdminCompanies() {
               </div>
             </form>
           </section>
-        </div>
+        </DialogBackdrop>
       )}
     </div>
   );

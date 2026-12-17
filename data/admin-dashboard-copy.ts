@@ -49,7 +49,8 @@ export const adminDashboardCopy = {
     },
     orders: {
       title: "Orders",
-      search: "Search buyer or gift code",
+      search: "Search buyer, phone or gift code",
+      guest: "Guest",
       status: "Order status",
       payment: "Payment method",
       company: "Company",
@@ -261,7 +262,8 @@ export const adminDashboardCopy = {
     },
     orders: {
       title: "الطلبات",
-      search: "البحث باسم المشتري أو رمز الهدية",
+      search: "البحث باسم المشتري أو الهاتف أو رمز الهدية",
+      guest: "ضيف",
       status: "حالة الطلب",
       payment: "طريقة الدفع",
       company: "الشركة",

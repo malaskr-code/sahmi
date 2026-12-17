@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, BadgeCheck, Clock3, CreditCard, Info, Minus, Plus, WalletCards } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeCheck, Clock3, CreditCard, Info, LogIn, Minus, Plus, UserRound, WalletCards } from "lucide-react";
 import { CARD_THEME_IDS, type CardThemeId } from "@/data/cardThemes";
 import type { Product } from "@/lib/product-types";
 import { useStore } from "@/lib/store";
@@ -13,6 +13,7 @@ import { CompanyLogo } from "@/components/CompanyLogo";
 import { MarketStatus } from "@/components/MarketStatus";
 import { useCommerce, PageIntro, LoadingPanel, responseError } from "./shared";
 import { formatQuantity } from "@/lib/metal-units";
+import { normalizeKuwaitPhone } from "@/lib/auth-validation";
 
 type Mode = "wallet" | "card" | "demo";
 type QuoteItem = { productId: string; shares: number; unitPrice: number; subtotal: number };
@@ -20,7 +21,7 @@ type Quote = { items: QuoteItem[]; subtotal: number; fee: number; wallet: number
 type BuyNow = { productId: string; shares: number; theme: CardThemeId };
 type CheckoutLine = { productId: string; shares: number; product?: Product };
 
-export default function CheckoutClient({ buyNow }: { buyNow: BuyNow | null }) {
+export default function CheckoutClient({ buyNow, guest = false, loginHref = "/login" }: { buyNow: BuyNow | null; guest?: boolean; loginHref?: string }) {
   const { gift, setGift, lang, t, ready } = useStore();
   const { copy, currency } = useCommerce();
   const router = useRouter();
@@ -45,6 +46,10 @@ export default function CheckoutClient({ buyNow }: { buyNow: BuyNow | null }) {
   const [submitError, setSubmitError] = useState("");
   const inlineSubmitRef = useRef<HTMLButtonElement>(null);
   const [inlineSubmitVisible, setInlineSubmitVisible] = useState(false);
+  const [guestChosen, setGuestChosen] = useState(false);
+  const [guestName, setGuestName] = useState("");
+  const [guestPhone, setGuestPhone] = useState("");
+  const [guestError, setGuestError] = useState<{ name?: string; phone?: string }>({});
 
   const refreshWalletBalance = useCallback(async () => {
     try {
@@ -63,7 +68,7 @@ export default function CheckoutClient({ buyNow }: { buyNow: BuyNow | null }) {
     }
   }, []);
 
-  useEffect(() => { void refreshWalletBalance(); }, [refreshWalletBalance]);
+  useEffect(() => { if (!guest) void refreshWalletBalance(); }, [guest, refreshWalletBalance]);
 
   useEffect(() => {
     if (buyNow) {
@@ -171,7 +176,7 @@ export default function CheckoutClient({ buyNow }: { buyNow: BuyNow | null }) {
     const observer = new IntersectionObserver(([entry]) => setInlineSubmitVisible(entry.isIntersecting), { rootMargin: "-130px 0px 0px 0px" }); // ignore the area under the sticky phone header
     observer.observe(element);
     return () => observer.disconnect();
-  }, [hasLines, productLoading]);
+  }, [hasLines, productLoading, guestChosen]);
 
   function updateShares(productId: string, shares: number) {
     setQuote(null); setQuoteToken(""); setSubmitError("");
@@ -200,6 +205,18 @@ export default function CheckoutClient({ buyNow }: { buyNow: BuyNow | null }) {
     if ((!buyNow && !gift) || !requestItems.length || !quoteToken || !quote || quoting || refreshingPrice) {
       setSubmitError(quoteError || copy.checkout.refreshing); return;
     }
+    let guestDetails: { name: string; phone: string } | undefined;
+    if (guest) {
+      const name = guestName.trim();
+      const phone = normalizeKuwaitPhone(guestPhone);
+      const errors = {
+        ...(name.length < 2 ? { name: copy.checkout.guestInvalidName } : {}),
+        ...(!phone ? { phone: copy.checkout.guestInvalidPhone } : {}),
+      };
+      setGuestError(errors);
+      if (!phone || errors.name) { setSubmitError(errors.name ?? errors.phone ?? ""); return; }
+      guestDetails = { name, phone };
+    }
     if (!recipientName.trim()) { setSubmitError(copy.checkout.invalidRecipient); return; }
     setPending(true);
     try {
@@ -209,6 +226,7 @@ export default function CheckoutClient({ buyNow }: { buyNow: BuyNow | null }) {
         body: JSON.stringify({
           action: "gift", items: JSON.parse(itemsSignature), recipientName: recipientName.trim(),
           message: message.trim(), theme, payment, quoteToken,
+          ...(guestDetails ? { guest: guestDetails } : {}),
         }),
       });
       const body = await response.json().catch(() => null);
@@ -235,6 +253,17 @@ export default function CheckoutClient({ buyNow }: { buyNow: BuyNow | null }) {
   if (!ready && !buyNow) return <main className="page-shell py-12"><LoadingPanel text={copy.checkout.refreshing}/></main>;
   if (!lines.length) return <main className="page-shell min-h-[60vh] py-12 md:py-20"><div className="card mx-auto max-w-2xl p-8 text-center md:p-14"><span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--soft)] text-[var(--gold-dark)]"><WalletCards size={24}/></span><h1 className="font-display mt-5 text-3xl font-semibold">{copy.checkout.noGift}</h1><p className="mt-3 text-sm text-[var(--muted)]">{copy.checkout.noGift}</p><Link href="/products" className="gold-button mt-7">{copy.checkout.browse}<ArrowRight size={16}/></Link></div></main>;
   if (productLoading && !products.length) return <main className="page-shell py-12"><LoadingPanel text={copy.checkout.refreshing}/></main>;
+
+  if (guest && !guestChosen) return <main className="page-shell min-h-[60vh] py-12 md:py-20">
+    <section className="card mx-auto max-w-xl p-6 text-center sm:p-10">
+      <h1 className="font-display text-3xl font-semibold">{copy.checkout.guestChoiceTitle}</h1>
+      <p className="mt-3 text-sm leading-6 text-[var(--muted)]">{copy.checkout.guestChoiceBody}</p>
+      <div className="mt-7 grid gap-3 sm:grid-cols-2">
+        <Link href={loginHref} className="outline-button w-full"><LogIn size={16}/>{copy.checkout.guestLogin}</Link>
+        <button type="button" onClick={() => setGuestChosen(true)} className="gold-button w-full"><UserRound size={16}/>{copy.checkout.guestContinue}</button>
+      </div>
+    </section>
+  </main>;
 
   const submitDisabled = pending || quoting || refreshingPrice || !quoteToken;
   const submitLabel = pending ? copy.checkout.paying : payment === "demo" ? copy.checkout.generateGiftCode : quote && quote.card === 0 ? copy.checkout.walletPay : copy.checkout.pay;
@@ -278,6 +307,19 @@ export default function CheckoutClient({ buyNow }: { buyNow: BuyNow | null }) {
             <div className="flex flex-col justify-center"><p className="text-xs text-[var(--muted)]">{copy.checkout.theme}</p><p className="mt-1 font-semibold">{themeNames[theme]}</p><div className="mt-3 flex flex-wrap gap-2">{CARD_THEME_IDS.map(item => <button type="button" key={item} aria-label={themeNames[item]} aria-pressed={theme === item} onClick={() => updateTheme(item)} className={`min-h-11 rounded-full border px-3 py-1.5 text-xs transition md:min-h-0 focus-visible:outline-2 focus-visible:outline-[var(--gold)] ${theme === item ? "border-[var(--gold-dark)] bg-[var(--soft)] text-[var(--gold-dark)]" : "border-[var(--line)] text-[var(--muted)] hover:border-[var(--gold)]"}`}>{themeNames[item]}</button>)}</div></div>
           </div>
         </section>
+        {guest && <section className="card p-5 sm:p-7">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-display text-2xl font-semibold">{copy.checkout.guestTitle}</h2>
+            <Link href={loginHref} className="text-xs font-semibold text-[var(--gold-dark)] underline underline-offset-4">{copy.checkout.guestSwitchToLogin}</Link>
+          </div>
+          <p className="mt-2 text-sm leading-6 text-[var(--muted)]">{copy.checkout.guestHelp}</p>
+          <label htmlFor="guest-name" className="mb-2 mt-5 block text-xs font-semibold">{copy.checkout.guestName}</label>
+          <input id="guest-name" required maxLength={80} value={guestName} aria-invalid={Boolean(guestError.name)} aria-describedby={guestError.name ? "guest-name-error" : undefined} onChange={event => { setGuestName(event.target.value); setGuestError(current => ({ ...current, name: undefined })); }} className="w-full rounded-xl border border-[var(--line)] bg-[var(--cream)] px-4 py-3 text-sm outline-none transition focus:border-[var(--gold-dark)] focus:ring-2 focus:ring-[var(--gold)]/20" autoComplete="name"/>
+          {guestError.name && <p id="guest-name-error" className="mt-1.5 text-xs text-[var(--red)]">{guestError.name}</p>}
+          <label htmlFor="guest-phone" className="mb-2 mt-5 block text-xs font-semibold">{copy.checkout.guestPhone}</label>
+          <input id="guest-phone" required type="tel" inputMode="tel" dir="ltr" maxLength={20} placeholder={copy.checkout.guestPhonePlaceholder} value={guestPhone} aria-invalid={Boolean(guestError.phone)} aria-describedby={guestError.phone ? "guest-phone-error" : undefined} onChange={event => { setGuestPhone(event.target.value); setGuestError(current => ({ ...current, phone: undefined })); }} className="w-full rounded-xl border border-[var(--line)] bg-[var(--cream)] px-4 py-3 text-sm outline-none transition focus:border-[var(--gold-dark)] focus:ring-2 focus:ring-[var(--gold)]/20" autoComplete="tel"/>
+          {guestError.phone && <p id="guest-phone-error" className="mt-1.5 text-xs text-[var(--red)]">{guestError.phone}</p>}
+        </section>}
         <section className="card p-5 sm:p-7">
           <h2 className="font-display text-2xl font-semibold">{copy.checkout.recipientTitle}</h2>
           <label htmlFor="recipient-name" className="mb-2 mt-6 block text-xs font-semibold">{copy.checkout.recipientName}</label>
@@ -288,8 +330,8 @@ export default function CheckoutClient({ buyNow }: { buyNow: BuyNow | null }) {
         <section className="card p-5 sm:p-7">
           <h2 className="font-display text-2xl font-semibold">{copy.checkout.payment}</h2>
           <p className="mt-2 text-sm leading-6 text-[var(--muted)]">{copy.checkout.paymentHelp}</p>
-          <div className="mt-5 grid gap-3 md:grid-cols-3">
-            {(["wallet", "card", "demo"] as Mode[]).map(mode => {
+          <div className={`mt-5 grid gap-3 ${guest ? "md:grid-cols-2" : "md:grid-cols-3"}`}>
+            {((guest ? ["card", "demo"] : ["wallet", "card", "demo"]) as Mode[]).map(mode => {
               const shortfall = quote && walletAvailable !== null ? Math.max(0, quote.total - walletAvailable) : 0;
               const walletDisabled = mode === "wallet" && (walletAvailable === null || shortfall > 0);
               const subtitle = mode === "wallet"
